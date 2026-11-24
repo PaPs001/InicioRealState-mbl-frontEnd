@@ -156,6 +156,14 @@ export function UserDashboardScreen({ area }: UserDashboardScreenProps) {
             }}>
               <Text style={styles.propertyShortcutButtonText}>Abrir pantalla de seleccion de led</Text>
             </Pressable>
+            <Pressable
+              style={styles.propertyShortcutButton}
+              onPress={() => {
+              router.push('/userCoordinator/lead-tracking/LeadsUsers')
+            }}>
+              <Text style={styles.propertyShortcutButtonText}>Abrir pantalla de usuarios por leads</Text>
+            </Pressable>
+            
           </View>
         ) : null}
         <View style={styles.topRow}>
