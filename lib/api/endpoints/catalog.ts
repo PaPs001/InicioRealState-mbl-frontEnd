@@ -124,6 +124,10 @@ export type PropertyImageDownload = {
   filename: string | null;
 };
 
+export type PropertyImageSelector =
+  | { imageKey: string; offset?: never }
+  | { offset: number; imageKey?: never };
+
 function getDownloadFilename(disposition: string | null): string | null {
   if (!disposition) return null;
   const encoded = disposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i)?.[1];
@@ -140,13 +144,20 @@ function getDownloadFilename(disposition: string | null): string | null {
 
 export async function downloadImages(
   propertyId: string,
-  imageKey: string | undefined,
-  offsetValue: number,
+  selector: PropertyImageSelector,
   token: string,
   signal?: AbortSignal,
 ): Promise<PropertyImageDownload> {
   if (!propertyId.trim()) throw new Error("No se indicó una propiedad.");
-  if (!Number.isInteger(offsetValue) || offsetValue < 0) {
+  const hasImageKey = selector.imageKey !== undefined;
+  const hasOffset = selector.offset !== undefined;
+  if (hasImageKey === hasOffset) {
+    throw new Error("Indica la clave de la imagen o su posición, solo una opción.");
+  }
+  if (hasImageKey && !selector.imageKey?.trim()) {
+    throw new Error("La clave de la imagen no es válida.");
+  }
+  if (hasOffset && (!Number.isInteger(selector.offset) || selector.offset! < 0)) {
     throw new Error("La posición de la imagen no es válida.");
   }
 
@@ -161,8 +172,7 @@ export async function downloadImages(
       },
       body: JSON.stringify({
         propertyId,
-        ...(imageKey ? { imageKey } : {}),
-        offset: offsetValue,
+        ...(hasImageKey ? { imageKey: selector.imageKey } : { offset: selector.offset }),
       }),
       token,
       signal,

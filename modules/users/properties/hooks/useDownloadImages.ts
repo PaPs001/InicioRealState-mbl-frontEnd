@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
+import { Directory, File } from "expo-file-system";
 import useSessionDomain from "@/contexts/auth/use-session-domain";
 import { downloadImages } from "@/lib/api/endpoints/catalog";
 import type { PropertyDownloadImage } from "../types/Property/property.model";
 
-type DownloadedImage = { filename: string; uri: string | null };
 type FailedImage = { offset: number; filename: string; message: string };
 type DownloadStatus =
   | "idle"
@@ -103,6 +103,7 @@ async function saveImage(
   mimeType: string,
   directory: string | null,
   shouldStop: () => boolean,
+  iosDirectory?: Directory,
 ) {
   if (Platform.OS === "web") {
     const objectUrl = URL.createObjectURL(blob);
@@ -121,6 +122,22 @@ async function saveImage(
 
   const base64 = await blobToBase64(blob);
   if (shouldStop()) throw new Error("Descarga cancelada.");
+  if (Platform.OS === "ios") {
+    if (!iosDirectory)
+      throw new Error("Selecciona una carpeta para guardar las imágenes.");
+    const file = new File(iosDirectory, filename);
+    file.create({ overwrite: false });
+    try {
+      file.write(base64, { encoding: "base64" });
+    } catch (cause) {
+      try {
+        file.delete();
+      } catch {
+      }
+      throw cause;
+    }
+    return file.uri;
+  }
   if (Platform.OS === "android") {
     const uri = await FileSystem.StorageAccessFramework.createFileAsync(
       directory!,
@@ -158,9 +175,6 @@ export function useDownloadImages(propertyId: string | undefined) {
   const { authToken } = useSessionDomain();
   const [isDownloading, setIsDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [downloadedImages, setDownloadedImages] = useState<DownloadedImage[]>(
-    [],
-  );
   const [failedImages, setFailedImages] = useState<FailedImage[]>([]);
   const [progress, setProgress] = useState<DownloadProgress>(EMPTY_PROGRESS);
   const activeRun = useRef<DownloadRun | null>(null);
@@ -168,7 +182,6 @@ export function useDownloadImages(propertyId: string | undefined) {
   useEffect(() => {
     setIsDownloading(false);
     setError(null);
-    setDownloadedImages([]);
     setFailedImages([]);
     setProgress(EMPTY_PROGRESS);
     return () => {
@@ -186,7 +199,10 @@ export function useDownloadImages(propertyId: string | undefined) {
   }, []);
 
   const downloadAllImages = useCallback(
-    async (images: readonly PropertyDownloadImage[]) => {
+    async (
+      images: readonly PropertyDownloadImage[],
+      selectedKeys?: readonly string[],
+    ) => {
       if (activeRun.current) return;
       if (!propertyId || !authToken || images.length === 0) {
         setError(
@@ -199,6 +215,18 @@ export function useDownloadImages(propertyId: string | undefined) {
         return;
       }
 
+      const keys = selectedKeys ? new Set(selectedKeys) : null;
+      const items = images
+        .map((image, offset) => ({ image, offset }))
+        .filter(({ image }) => !keys || keys.has(image.key));
+      if (
+        !items.length ||
+        (keys &&
+          [...keys].some((key) => !images.some((image) => image.key === key)))
+      ) {
+        setError("Selecciona imágenes disponibles para descargar.");
+        return;
+      }
       const run: DownloadRun = {
         controller: new AbortController(),
         cancelled: false,
@@ -206,14 +234,12 @@ export function useDownloadImages(propertyId: string | undefined) {
       activeRun.current = run;
       const isActive = () => activeRun.current === run;
       const shouldStop = () => !isActive() || run.cancelled;
-      const saved: DownloadedImage[] = [];
+      let saved = 0;
       const failed: FailedImage[] = [];
-      const items = [...images];
       const usedNames = new Set<string>();
       let processed = 0;
       setIsDownloading(true);
       setError(null);
-      setDownloadedImages([]);
       setFailedImages([]);
       setProgress({
         ...EMPTY_PROGRESS,
@@ -223,12 +249,30 @@ export function useDownloadImages(propertyId: string | undefined) {
 
       try {
         let directory: string | null = null;
+        let iosDirectory: Directory | undefined;
         if (Platform.OS === "android") {
           const permissions =
             await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
           if (!permissions.granted) run.cancelled = true;
           if (shouldStop()) return;
           if (permissions.granted) directory = permissions.directoryUri;
+        } else if (Platform.OS === "ios") {
+          try {
+            iosDirectory = await Directory.pickDirectoryAsync();
+          } catch (cause) {
+            const code =
+              cause && typeof cause === "object" && "code" in cause
+                ? cause.code
+                : null;
+            if (code === "ERR_FILE_PICKING_CANCELLED") {
+              run.cancelled = true;
+              return;
+            }
+            throw cause;
+          }
+          if (shouldStop()) return;
+          for (const entry of iosDirectory.list())
+            usedNames.add(entry.name.toLowerCase());
         } else if (Platform.OS !== "web") {
           if (!FileSystem.documentDirectory)
             throw new Error(
@@ -240,17 +284,17 @@ export function useDownloadImages(propertyId: string | undefined) {
           });
         }
 
-        for (let offset = 0; offset < items.length; offset++) {
+        for (let index = 0; index < items.length; index++) {
           if (shouldStop()) break;
           setProgress({
             total: items.length,
             processed,
-            saved: saved.length,
+            saved,
             failed: failed.length,
-            current: offset + 1,
+            current: index + 1,
             status: "downloading",
           });
-          const image = items[offset];
+          const { image, offset } = items[index];
           let filename = getImageFilename(
             propertyId,
             offset,
@@ -261,8 +305,7 @@ export function useDownloadImages(propertyId: string | undefined) {
           try {
             const result = await downloadImages(
               propertyId,
-              undefined,
-              offset,
+              keys ? { imageKey: image.key } : { offset },
               authToken,
               run.controller.signal,
             );
@@ -284,15 +327,15 @@ export function useDownloadImages(propertyId: string | undefined) {
               : image.contentType ||
                 IMAGE_TYPES[extension] ||
                 "application/octet-stream";
-            const uri = await saveImage(
+            await saveImage(
               result.blob,
               filename,
               mimeType,
               directory,
               shouldStop,
+              iosDirectory,
             );
-            saved.push({ filename, uri });
-            if (isActive()) setDownloadedImages([...saved]);
+            saved++;
           } catch (cause) {
             if (shouldStop()) break;
             const message =
@@ -307,7 +350,7 @@ export function useDownloadImages(propertyId: string | undefined) {
             setProgress((previous) => ({
               ...previous,
               processed,
-              saved: saved.length,
+              saved,
               failed: failed.length,
             }));
         }
@@ -329,7 +372,7 @@ export function useDownloadImages(propertyId: string | undefined) {
           setProgress((previous) => ({
             ...previous,
             processed,
-            saved: saved.length,
+            saved,
             failed: failed.length,
             status: run.cancelled ? "cancelled" : "completed",
           }));
@@ -346,7 +389,6 @@ export function useDownloadImages(propertyId: string | undefined) {
     cancelDownload,
     isDownloading,
     error,
-    downloadedImages,
     failedImages,
     progress,
   };

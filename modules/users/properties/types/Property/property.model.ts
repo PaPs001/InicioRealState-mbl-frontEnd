@@ -13,6 +13,8 @@ export type PropertyDownloadImage = {
   key: string;
   originalName: string;
   contentType: string;
+  previewUri?: string;
+  sourceUrl?: string;
 };
 
 export type TypeListProperty = "rent" | "sale" | undefined;

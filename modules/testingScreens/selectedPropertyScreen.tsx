@@ -96,7 +96,6 @@ export const PropertiesList = () => {
           images={property.images}
           onClose={() => setSeeGalleryImages(false)}
           onFavorite={() => {}}
-          onShare={() => {}}
         />
       </View>
     );
