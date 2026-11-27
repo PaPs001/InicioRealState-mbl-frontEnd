@@ -39,6 +39,7 @@ interface ApiError {
 }
 
 type AuthenticatedFetchOptions = {
+  signal?: AbortSignal
   method?: HttpMethod
   body?: RequestInit['body']
   headers?: Record<string, string>
@@ -282,7 +283,7 @@ export async function fetchWithAuthRetry(
   path: string,
   options: AuthenticatedFetchOptions = {},
 ): Promise<Response> {
-  const { method = 'GET', body, headers = {}, token } = options
+  const { method = 'GET', body, headers = {}, token, signal } = options
   logRequestMonitor('raw', baseUrl, path, method, token)
 
   const buildHeaders = (requestToken?: string | null): Record<string, string> => {
@@ -303,6 +304,7 @@ export async function fetchWithAuthRetry(
     method,
     headers: buildHeaders(token),
     body,
+    signal,
   })
 
   const googleAuthFailure = await isGoogleCalendarAuthFailure(response, baseUrl, path, method)
@@ -329,6 +331,7 @@ export async function fetchWithAuthRetry(
     method,
     headers: buildHeaders(refreshedToken),
     body,
+    signal,
   })
 
   console.info('[API][auth-refresh] raw fetch retry response', {

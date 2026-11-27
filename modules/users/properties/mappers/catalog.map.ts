@@ -133,6 +133,12 @@ export function mapSelectedProperty(
     zone: normalizeFunctions.formatText(item.zonaText?.trim() || item.address),
     descriptionProperty: item.description?.trim() || undefined,
     images,
+    // Preserve backend order and count independently of the displayed gallery.
+    downloadableImages: (item.images ?? item.Images ?? []).map((image) => ({
+      key: image.key,
+      originalName: image.originalName,
+      contentType: image.contentType,
+    })),
     rooms: [...newSortRooms.values()],
     amenitiesImages: [...amenityGroup.values()],
     previewImages: images,

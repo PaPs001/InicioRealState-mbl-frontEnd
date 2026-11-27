@@ -3,6 +3,52 @@ import { generalColors, textColor, userColors } from "@/theme";
 import { StyleSheet } from "react-native";
 
 export const styles = StyleSheet.create({
+  downloadImageButton: {
+    backgroundColor: generalColors.greenTitle,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  downloadImageButtonDisabled: {
+    opacity: 0.6,
+  },
+  downloadImageButtonText: {
+    color: generalColors.white,
+    fontSize: textSize.body,
+    fontWeight: "600",
+  },
+  downloadImageError: {
+    color: generalColors.error,
+    fontSize: textSize.body,
+  },
+  downloadImageResult: {
+    gap: 8,
+  },
+  downloadProgressTrack: {
+    height: 6,
+    backgroundColor: "#dce4db",
+    borderRadius: 3,
+    overflow: "hidden",
+  },
+  downloadProgressFill: {
+    height: "100%",
+    backgroundColor: generalColors.greenTitle,
+  },
+  downloadImageResultText: {
+    color: generalColors.textMuted,
+    fontSize: textSize.body,
+  },
+  downloadImagePreviewText: {
+    color: generalColors.greenTitle,
+    fontSize: textSize.body,
+    fontWeight: "600",
+    textDecorationLine: "underline",
+    paddingVertical: 8,
+  },
   propertyStateContainer: {
     flex: 1,
     backgroundColor: generalColors.background,

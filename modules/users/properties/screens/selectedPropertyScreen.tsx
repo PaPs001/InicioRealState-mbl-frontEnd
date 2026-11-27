@@ -8,6 +8,7 @@ import {
   Text,
   View,
   Image,
+  Platform,
   Linking,
   Alert,
 } from "react-native";
@@ -23,6 +24,8 @@ import { PropertyCarousel } from "../components/selectedProperties/PropertyCarou
 import { PriceCard } from "../components/PriceCard";
 import { styles } from "./styles/selectedProperty.styles";
 import { useSelectedProperty } from "../hooks/useSelectedProperty";
+import { useDownloadImages } from "../hooks/useDownloadImages";
+import { ImagePreviewModal } from "../components/ImagePreviewModal";
 import { generalColors, textColor } from "@/theme";
 import { AppModal } from "@/components/AppModal";
 import { usePropertyCatalogImage } from "../hooks/useFileProperties";
@@ -35,10 +38,17 @@ export const PropertiesList = () => {
   }>();
 
   const [isAppointmentVisible, setIsAppointmentVisible] = useState(false);
+  const [isDownloadPreviewVisible, setIsDownloadPreviewVisible] = useState(false);
 
   const propertyId = Array.isArray(params.propertyId)
     ? params.propertyId[0]
     : params.propertyId;
+
+  const {
+    downloadAllImages, cancelDownload, isDownloading, error: downloadError,
+    downloadedImages, failedImages, progress,
+  } = useDownloadImages(propertyId);
+  const downloadedUris = downloadedImages.flatMap((image) => image.uri ? [image.uri] : []);
 
   const { generateAndOpenImage, isGeneratingImage } =
     usePropertyCatalogImage(propertyId);
@@ -82,6 +92,9 @@ export const PropertiesList = () => {
 
   const equipmentTitle = property?.isAland ? "Caracteristicas" : "Equipamiento";
   const typeText = property?.isAland ? "Colonia" : "Desarrollo inmobiliario";
+  const downloadableImages = property?.downloadableImages ?? [];
+  const downloadDisabled = isDownloading || downloadableImages.length === 0;
+  const downloadPercentage = progress.total ? Math.round(progress.processed / progress.total * 100) : 0;
 
   if (isLoading || !property) {
     return (
@@ -212,6 +225,71 @@ export const PropertiesList = () => {
           status={property.statusProperty}
         />
         <View style={styles.container}>
+          <Pressable
+            style={[styles.downloadImageButton, downloadDisabled && styles.downloadImageButtonDisabled]}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: downloadDisabled, busy: isDownloading }}
+            disabled={downloadDisabled}
+            onPress={() => {
+              setIsDownloadPreviewVisible(false);
+              void downloadAllImages(downloadableImages);
+            }}
+          >
+            {isDownloading && <ActivityIndicator color={generalColors.white} size="small" />}
+            <Text style={styles.downloadImageButtonText}>
+              {progress.status === "selecting" ? "Seleccionando destino…"
+                : progress.status === "cancelling" ? "Cancelando…"
+                : isDownloading ? `Descargando ${progress.current} de ${progress.total}`
+                : `Descargar todas las imágenes (${downloadableImages.length})`}
+            </Text>
+          </Pressable>
+          {progress.total > 0 && (
+            <View style={styles.downloadImageResult}>
+              <View
+                style={styles.downloadProgressTrack}
+                accessibilityRole="progressbar"
+                accessibilityLabel="Progreso de descarga de imágenes"
+                accessibilityValue={{ min: 0, max: progress.total, now: progress.processed }}
+              >
+                <View style={[styles.downloadProgressFill, { width: `${downloadPercentage}%` }]} />
+              </View>
+              <Text style={styles.downloadImageResultText} accessibilityLiveRegion="polite">
+                {progress.status === "cancelled" ? "Descarga cancelada. " : ""}
+                {progress.processed} de {progress.total} procesadas ({downloadPercentage}%).
+                {" "}{progress.saved} {Platform.OS === "web" ? "enviadas al navegador" : "guardadas"}
+                {progress.failed > 0 ? ` · ${progress.failed} fallidas` : ""}
+              </Text>
+              {isDownloading && (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={progress.status === "cancelling"}
+                  onPress={cancelDownload}
+                >
+                  <Text style={styles.downloadImagePreviewText}>Cancelar descarga</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+          {downloadError && (
+            <Text style={styles.downloadImageError} accessibilityRole="alert">
+              {downloadError}
+            </Text>
+          )}
+          {failedImages.map((image) => (
+            <Text key={image.offset} style={styles.downloadImageError}>
+              {image.filename}: {image.message}
+            </Text>
+          ))}
+          {downloadedUris.length > 0 && (
+            <View style={styles.downloadImageResult}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setIsDownloadPreviewVisible(true)}
+              >
+                <Text style={styles.downloadImagePreviewText}>Ver imágenes descargadas</Text>
+              </Pressable>
+            </View>
+          )}
           <View style={styles.operationContainer}>
             <View style={styles.operationIcon}>
               <OperationLogo width={45} height={45} />
@@ -595,6 +673,12 @@ export const PropertiesList = () => {
           }}
           initialProperty={appointmentProperty}
           lockAppointmentType
+        />
+      )}
+      {isDownloadPreviewVisible && downloadedUris.length > 0 && (
+        <ImagePreviewModal
+          images={downloadedUris}
+          onClose={() => setIsDownloadPreviewVisible(false)}
         />
       )}
       <LoadingOverlay visible={isGeneratingImage} />

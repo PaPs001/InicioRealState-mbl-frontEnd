@@ -9,6 +9,12 @@ export type PropertyDetailRoom = {
   images: string[];
 };
 
+export type PropertyDownloadImage = {
+  key: string;
+  originalName: string;
+  contentType: string;
+};
+
 export type TypeListProperty = "rent" | "sale" | undefined;
 
 export type AmenitiesMapped = {
@@ -56,6 +62,7 @@ export interface SelectedPropertyMapped extends PropertyCard2 {
   amenitiesImages: PropertyDetailRoom[];
   images: string[];
   previewImages: string[];
+  downloadableImages?: PropertyDownloadImage[];
   developmentAmenities: AmenitiesMapped[];
   detailedEquipment: AmenitiesMapped[];
   titleCode: string;
