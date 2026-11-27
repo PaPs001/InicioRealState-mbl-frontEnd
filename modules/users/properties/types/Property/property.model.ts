@@ -1,5 +1,6 @@
 import { SvgProps } from "react-native-svg";
 import { ComponentType } from "react";
+import { PropertyCatalogStatus } from "../../constants/propertyConstants";
 
 export type PropertyDetailRoom = {
   id: string;

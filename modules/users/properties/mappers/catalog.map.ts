@@ -1,4 +1,4 @@
-import { roullete } from "../constants/propertyConstants";
+import { PropertyCatalogStatus, roullete } from "../constants/propertyConstants";
 import type {
   PropertyCard2,
   PropertyMarkerCard,

@@ -8,13 +8,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useSessionDomain } from '@/contexts/auth/use-session-domain'
 import {
-  createBackendLeadV2Status,
-  deleteBackendLeadV2Status,
   deleteBackendLeadV2Records,
   getBackendLeadV2Records,
-  getBackendLeadV2Statuses,
   setBackendLeadV2NextAction,
-  setBackendLeadV2Status,
   getBackendLeadV2Followings,
   type BackendLeadV2FollowingRecord
 } from '@/lib/api'
@@ -40,7 +36,6 @@ type UseLeadsPrincipalScreenParams = {
 
 export function useLeadsPrincipalScreen({ mode, trackingFlow = false }: UseLeadsPrincipalScreenParams) {
   const trackingRoutes = useLeadTrackingRoutes()
-  const canManageLead = mode === 'advisor' || trackingFlow
   const routeParams = useLocalSearchParams<LeadsV2RouteParams>()
   const isAdviserRoute = mode === 'advisor'
   const selectedLeadIdParam = getParamValue(routeParams.selectedLeadId)
@@ -58,13 +53,10 @@ export function useLeadsPrincipalScreen({ mode, trackingFlow = false }: UseLeads
   const [selectedLead, setSelectedLead] = useState<LeadV2ViewModel | null>(null)
   const [leadPage, setLeadPage] = useState(1)
   const [leads, setLeads] = useState<LeadV2ViewModel[]>([])
-  const [customLeadStatuses, setCustomLeadStatuses] = useState<string[]>([])
-  const [isLoadingCustomLeadStatuses, setIsLoadingCustomLeadStatuses] = useState(false)
   const [isLoadingLeads, setIsLoadingLeads] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [dismissedRouteLeadId, setDismissedRouteLeadId] = useState<string | null>(null)
   const hasLoadedInitialLeadsRef = useRef(false)
-  const hasLoadedInitialStatusesRef = useRef(false)
 
   const [selectedLeadFollowings, setSelectedLeadFollowings] = useState<BackendLeadV2FollowingRecord[]>([])
 
@@ -127,24 +119,6 @@ export function useLeadsPrincipalScreen({ mode, trackingFlow = false }: UseLeads
     return nextLead
   }, [mapLeadRecord])
 
-  const loadCustomLeadStatuses = useCallback(async () => {
-    if (!authToken || !canManageLead) {
-      setCustomLeadStatuses([])
-      setIsLoadingCustomLeadStatuses(false)
-      return
-    }
-
-    setIsLoadingCustomLeadStatuses(true)
-    try {
-      const statuses = await getBackendLeadV2Statuses(authToken)
-      setCustomLeadStatuses(statuses)
-    } catch (error) {
-      console.warn('No se pudieron cargar los estados personalizados de leads:', error)
-      setCustomLeadStatuses([])
-    } finally {
-      setIsLoadingCustomLeadStatuses(false)
-    }
-  }, [authToken, canManageLead])
   const loadLeads = useCallback(async () => {
     if (!authToken) {
       setLeads([])
@@ -188,15 +162,6 @@ export function useLeadsPrincipalScreen({ mode, trackingFlow = false }: UseLeads
     })
     return () => { active = false }
   }, [authToken, loadLeads, selectedLeadIdParam, trackingOpenedAt])
-
-  useEffect(() => {
-    if (!authToken || !canManageLead || hasLoadedInitialStatusesRef.current) return
-
-    hasLoadedInitialStatusesRef.current = true
-    console.info('[LeadsV2][initial-load]', { service: 'custom-statuses' })
-    loadCustomLeadStatuses()
-  }, [authToken, canManageLead, loadCustomLeadStatuses])
-
 
   useEffect(() => {
     if (!selectedLeadIdParam) {
@@ -285,31 +250,6 @@ export function useLeadsPrincipalScreen({ mode, trackingFlow = false }: UseLeads
     updateCreateLeadField,
     submitCreateLead,
   } = useCreateLead({ mode, onCreated: loadLeads })
-
-  const createCustomLeadStatus = useCallback(async (status: string) => {
-    if (!authToken) return []
-
-    const statuses = await createBackendLeadV2Status(status, authToken)
-    setCustomLeadStatuses(statuses)
-    return statuses
-  }, [authToken])
-
-  const deleteCustomLeadStatus = useCallback(async (status: string) => {
-    if (!authToken) return []
-
-    const statuses = await deleteBackendLeadV2Status(status, authToken)
-    setCustomLeadStatuses(statuses)
-    return statuses
-  }, [authToken])
-
-  const applyCustomLeadStatus = useCallback(async (leadId: string, status: string) => {
-    if (!authToken) return null
-
-    const result = await setBackendLeadV2Status(leadId, { status }, authToken)
-    setCustomLeadStatuses(result.statuses)
-    return replaceLeadRecord(result.lead)
-  }, [authToken, replaceLeadRecord])
-
 
   const applyLeadNextAction = useCallback(async (leadId: string, nextAction: string, nextActionAt: string) => {
     if (!authToken) return null
@@ -420,24 +360,18 @@ export function useLeadsPrincipalScreen({ mode, trackingFlow = false }: UseLeads
     toggleLeadSelection,
     submitDeleteLeads,
     alerts,
-    applyCustomLeadStatus,
     applyLeadNextAction,
     clearSelectedAgentGroup,
     closeCreateLeadModal,
     createLeadError,
-    createCustomLeadStatus,
     createLeadForm,
     currentLeadPage,
-    customLeadStatuses,
-    deleteCustomLeadStatus,
     errorMessage,
     filteredAgentGroups,
     isAssistantOpen,
     isCreateLeadModalOpen,
     isCreatingLead,
-    isLoadingCustomLeadStatuses,
     isLoadingLeads,
-    loadCustomLeadStatuses,
     loadLeads,
     metrics,
     openCreateLeadModal,

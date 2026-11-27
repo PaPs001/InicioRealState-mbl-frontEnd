@@ -38,10 +38,12 @@ export const propertyStatusConfig = {
   apartada: {
     label: "Apartada",
     color: propertieStatusColors.reserved,
+    showFrontCard: false
   },
   disponible: {
     label: "Disponible",
-    color: propertieStatusColors.available
+    color: propertieStatusColors.available,
+    showFrontCard: true
   }
 } as const
 

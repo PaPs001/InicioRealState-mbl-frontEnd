@@ -2,8 +2,9 @@
  * Tipos de Leads y Agentes
  */
 
-// El backend permite estados personalizados; conservar su texto original.
-export type LeadStatus = string
+import type { LeadTrackingStatus } from "@/modules/users/leads/constants/lead-tracking-statuses"
+
+export type LeadStatus = LeadTrackingStatus
 export type LeadV2StatusSource = 'advisor' | 'coordinator' | 'system' | 'notion' | 'manychat'
 export type LeadContactType = 'call' | 'whatsapp' | 'email' | 'visit' | 'meeting'
 export type LeadSearchIntent = 'sale' | 'rent'

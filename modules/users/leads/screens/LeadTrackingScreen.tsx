@@ -32,8 +32,12 @@ import { FilterChip } from "@/components/FilterChip";
 import { Plus } from "lucide-react-native";
 import { LeadCreateModal } from "../components/LeadPrincipalScreen/LeadCreateModal";
 import { useCreateLead } from "../hooks/useCreateLead";
+import { useMetrics } from "../hooks/useMetrics";
+import { useSessionDomain } from "@/contexts/auth/use-session-domain";
 
 export const LeadTrackingScreen = () => {
+  const { currentUser } = useSessionDomain();
+  useMetrics(currentUser?.agentLeadNotion?.name?.trim() || currentUser?.name || "");
   const routes = useLeadTrackingRoutes();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");

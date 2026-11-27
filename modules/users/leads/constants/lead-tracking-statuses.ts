@@ -16,6 +16,11 @@ export const LEAD_TRACKING_STATUSES = [
 
 export type LeadTrackingStatus = (typeof LEAD_TRACKING_STATUSES)[number];
 
+export function isLeadTrackingStatus(status: unknown): status is LeadTrackingStatus {
+  return typeof status === "string" &&
+    (LEAD_TRACKING_STATUSES as readonly string[]).includes(status);
+}
+
 export function normalizeLeadStatus(status: string) {
   return status
     .normalize("NFD")

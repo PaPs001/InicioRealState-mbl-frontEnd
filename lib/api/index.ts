@@ -112,11 +112,8 @@ export {
 export {
   createBackendLeadV2Following,
   createBackendLeadV2Record,
-  createBackendLeadV2Status,
-  deleteBackendLeadV2Status,
   deleteBackendLeadV2Records,
   getBackendLeadV2Records,
-  getBackendLeadV2Statuses,
   getBackendLeadV2Followings,
   mapBackendLeadToPropertyLead,
   mapBackendFollowUpToLeadFollowUp,
