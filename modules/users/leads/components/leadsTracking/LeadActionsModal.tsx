@@ -117,13 +117,15 @@ export function LeadActionsModal({
     try {
       if (mode === "delete")
         await deleteBackendLeadV2Records([lead.id], authToken);
-      else if (mode === "status")
+      else if (mode === "status") {
+        const status = form.status;
+        if (!isLeadTrackingStatus(status)) return;
         await setBackendLeadV2Status(
           lead.id,
-          { status: form.status },
+          { status },
           authToken,
         );
-      else {
+      } else {
         const payload: UpdateBackendLeadV2Payload = {};
         for (const key of [
           "fullName",

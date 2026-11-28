@@ -2,9 +2,9 @@
  * Tipos de Leads y Agentes
  */
 
-import type { LeadTrackingStatus } from "@/modules/users/leads/constants/lead-tracking-statuses"
+import type { LeadReadStatus } from "@/modules/users/leads/constants/lead-tracking-statuses"
 
-export type LeadStatus = LeadTrackingStatus
+export type LeadStatus = LeadReadStatus
 export type LeadV2StatusSource = 'advisor' | 'coordinator' | 'system' | 'notion' | 'manychat'
 export type LeadContactType = 'call' | 'whatsapp' | 'email' | 'visit' | 'meeting'
 export type LeadSearchIntent = 'sale' | 'rent'

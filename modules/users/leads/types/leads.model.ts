@@ -1,8 +1,9 @@
 import type { LeadTrackingStatus } from "../constants/lead-tracking-statuses";
 
 export interface MetricData {
-    nameStatus: LeadTrackingStatus;
-    count: number;
+    countsByStatus: Record<LeadTrackingStatus, number>;
+    unclassifiedCount: number;
+    totalCount: number;
 }
 
 export interface SelectedLead {

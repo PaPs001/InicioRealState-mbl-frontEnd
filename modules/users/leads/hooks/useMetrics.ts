@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { useFocusEffect } from 'expo-router'
 import { useSessionDomain } from '@/contexts/auth/use-session-domain'
 import { getLeadsMetrics } from '@/lib/api/endpoints/leads'
 import type { MetricData } from '@/modules/users/leads/types/leads.model'
 
 export function useMetrics(agentName: string) {
   const { authToken } = useSessionDomain()
-  const [metrics, setMetrics] = useState<MetricData[] | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
+  const [metrics, setMetrics] = useState<MetricData | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const request = useRef(0)
   const normalizedAgentName = agentName.trim()
@@ -17,6 +18,7 @@ export function useMetrics(agentName: string) {
     setError(null)
 
     if (!authToken || !normalizedAgentName) {
+      if (authToken && !normalizedAgentName) setError('No se identificó al agente para consultar sus métricas.')
       setIsLoading(false)
       return
     }
@@ -27,7 +29,6 @@ export function useMetrics(agentName: string) {
       const response = await getLeadsMetrics(authToken, normalizedAgentName)
       if (current !== request.current) return
 
-      console.log('[useMetrics] Metricas recibidas:', response)
       setMetrics(response)
     } catch (cause) {
       if (current !== request.current) return
@@ -42,10 +43,10 @@ export function useMetrics(agentName: string) {
     }
   }, [authToken, normalizedAgentName])
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     void reload()
     return () => { request.current += 1 }
-  }, [reload])
+  }, [reload]))
 
   return { metrics, isLoading, error, reload }
 }

@@ -51,7 +51,7 @@ export interface UsersInformationResponse {
 }
 
 export interface MetricDataResponse {
-  _id: LeadTrackingStatus;
+  _id?: string | null;
   count: number;
 }
 

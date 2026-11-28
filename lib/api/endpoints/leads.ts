@@ -1,14 +1,19 @@
 import type {
   LeadFollowUp,
-  LeadStatus,
   LeadSearchIntent,
   LeadV2StatusSource,
   PropertyLead,
 } from "@/lib/types";
-import { isLeadTrackingStatus } from "@/modules/users/leads/constants/lead-tracking-statuses";
+import {
+  isLeadTrackingStatus,
+  resolveLeadTrackingStatus,
+  UNCLASSIFIED_LEAD_STATUS,
+  type LeadTrackingStatus,
+} from "@/modules/users/leads/constants/lead-tracking-statuses";
 import { API_URLS, coreApi, fetchWithAuthRetry } from "../client";
-import { MetricData } from "@/modules/users/leads/types/leads.model";
-import { MetricDataResponse } from "@/modules/users/leads/types/leads.response";
+import type { MetricData } from "@/modules/users/leads/types/leads.model";
+import type { MetricDataResponse } from "@/modules/users/leads/types/leads.response";
+import { mapMetrics } from "@/modules/users/leads/mappers/metrics.mapper";
 
 type BackendLead = {
   _id?: string;
@@ -111,7 +116,7 @@ export type CreateBackendLeadV2Payload = {
   fullName?: string;
   phone?: string;
   email?: string;
-  status?: LeadStatus;
+  status?: LeadTrackingStatus;
   propertyOfInterestId?: string;
   lastContactDate?: string;
   estimatedBudget?: number;
@@ -130,7 +135,7 @@ export type UpdateBackendLeadV2Payload = Partial<{
   propertyOfInterestId: string;
   origin: string;
   operation: string;
-  status: LeadStatus;
+  status: LeadTrackingStatus;
   statusReason: string;
   statusUntil: string;
   nextAction: string;
@@ -139,7 +144,7 @@ export type UpdateBackendLeadV2Payload = Partial<{
 }>;
 
 export type SetBackendLeadV2StatusPayload = {
-  status: LeadStatus;
+  status: LeadTrackingStatus;
 };
 
 export type SetBackendLeadV2StatusResponse = {
@@ -326,7 +331,7 @@ export function mapBackendLeadToPropertyLead(lead: BackendLead): PropertyLead {
         : Number(lead.estimatedBudget),
     operation: lead.operation,
     email: lead.email || undefined,
-    status: getLeadTrackingStatus(lead.status),
+    status: resolveLeadTrackingStatus(lead.status) ?? UNCLASSIFIED_LEAD_STATUS,
     statusSource: lead.statusSource || undefined,
     statusReason: lead.statusReason || undefined,
     statusUntil: normalizeOptionalDate(lead.statusUntil),
@@ -561,8 +566,7 @@ export async function createBackendLeadV2Following(
 export async function getLeadsMetrics(
   token: string,
   agentName: string,
-): Promise<MetricData[]> {
-  console.log(agentName);
+): Promise<MetricData> {
   const params = new URLSearchParams();
   params.set("agentName", agentName);
   const response = await coreApi<MetricDataResponse[]>(
@@ -571,17 +575,7 @@ export async function getLeadsMetrics(
       token,
     },
   );
-  console.log("antes del mapeo:", response);
-  const final = response.map(mapMetrics);
-  console.log("despues del mapeok: ", final);
-  return final;
-}
-
-function mapMetrics(metrics: MetricDataResponse): MetricData {
-  return {
-    nameStatus: metrics._id,
-    count: metrics.count,
-  };
+  return mapMetrics(response);
 }
 
 function mapBackendLeadV2Following(
@@ -605,7 +599,7 @@ function mapBackendLeadV2Following(
   };
 }
 
-function getLeadTrackingStatus(status: unknown): LeadStatus {
+function getLeadTrackingStatus(status: unknown): LeadTrackingStatus {
   if (!isLeadTrackingStatus(status)) {
     throw new Error(`Estado de lead no reconocido: ${String(status)}`);
   }
