@@ -41,7 +41,6 @@ export function usePropertyCatalogImage(propertyId: string | undefined) {
       } finally {
         imageGenerationLock.current = false;
         setIsGeneratingImage(false);
-        console.log("tercero", imageGenerationLock.current);
       }
     }
   }, [propertyId, authToken]);

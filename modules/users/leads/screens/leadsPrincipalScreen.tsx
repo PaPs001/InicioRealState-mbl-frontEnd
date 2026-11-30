@@ -52,19 +52,16 @@ export function LeadsPrincipalScreen({ mode }: LeadsPrincipalScreenProps) {
     submitDeleteLeads,
     alerts,
     clearSelectedAgentGroup,
-    applyCustomLeadStatus,
     applyLeadNextAction,
     closeCreateLeadModal,
     createLeadError,
     createLeadForm,
     currentLeadPage,
-    customLeadStatuses,
     errorMessage,
     filteredAgentGroups,
     isAssistantOpen,
     isCreateLeadModalOpen,
     isCreatingLead,
-    isLoadingCustomLeadStatuses,
     isLoadingLeads,
     loadLeads,
     metrics,
@@ -94,11 +91,8 @@ export function LeadsPrincipalScreen({ mode }: LeadsPrincipalScreenProps) {
       <View style={[styles.container, selectedLead && styles.detailContainer]}>
         {selectedLead ? (
           <LeadDetailScreen
-            customLeadStatuses={customLeadStatuses}
-            isLoadingCustomLeadStatuses={isLoadingCustomLeadStatuses}
             lead={selectedLead.rawLead}
             mode={mode}
-            onApplyCustomStatus={applyCustomLeadStatus}
             onApplyNextAction={applyLeadNextAction}
             onBack={closeLeadDetail}
             onViewFollowUps={() => openLeadFollowUps(selectedLead)}

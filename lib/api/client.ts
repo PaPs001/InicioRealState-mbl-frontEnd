@@ -39,6 +39,8 @@ interface ApiError {
 }
 
 type AuthenticatedFetchOptions = {
+  cache?: RequestInit['cache']
+  signal?: AbortSignal
   method?: HttpMethod
   body?: RequestInit['body']
   headers?: Record<string, string>
@@ -282,8 +284,9 @@ export async function fetchWithAuthRetry(
   path: string,
   options: AuthenticatedFetchOptions = {},
 ): Promise<Response> {
-  const { method = 'GET', body, headers = {}, token } = options
-  logRequestMonitor('raw', baseUrl, path, method, token)
+  const { method = 'GET', body, headers = {}, token, signal, cache } = options
+  const logRequest = path !== '/uploads/properties/images/download'
+  if (logRequest) logRequestMonitor('raw', baseUrl, path, method, token)
 
   const buildHeaders = (requestToken?: string | null): Record<string, string> => {
     const requestHeaders: Record<string, string> = { ...headers }
@@ -300,9 +303,11 @@ export async function fetchWithAuthRetry(
   }
 
   let response = await fetch(`${baseUrl}${path}`, {
+    cache,
     method,
     headers: buildHeaders(token),
     body,
+    signal,
   })
 
   const googleAuthFailure = await isGoogleCalendarAuthFailure(response, baseUrl, path, method)
@@ -315,7 +320,7 @@ export async function fetchWithAuthRetry(
 
   if (!canRefreshAuth) return response
 
-  console.info('[API][auth-refresh] 401 received in raw fetch, trying shared refresh', {
+  if (logRequest) console.info('[API][auth-refresh] 401 received in raw fetch, trying shared refresh', {
     method,
     path,
     baseUrl,
@@ -326,12 +331,14 @@ export async function fetchWithAuthRetry(
   if (!refreshedToken) return response
 
   response = await fetch(`${baseUrl}${path}`, {
+    cache,
     method,
     headers: buildHeaders(refreshedToken),
     body,
+    signal,
   })
 
-  console.info('[API][auth-refresh] raw fetch retry response', {
+  if (logRequest) console.info('[API][auth-refresh] raw fetch retry response', {
     method,
     path,
     baseUrl,

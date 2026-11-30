@@ -43,15 +43,9 @@ import {
 } from "@/modules/users/main/utils/dashboard-formatters";
 import { SafeAreaView } from "react-native-safe-area-context";
 type LeadDetailScreenProps = {
-  customLeadStatuses?: string[];
-  isLoadingCustomLeadStatuses?: boolean;
   lead: PropertyLead;
   mode?: "coordinator" | "advisor";
   canManageLead?: boolean;
-  onApplyCustomStatus?: (
-    leadId: string,
-    status: string,
-  ) => Promise<unknown> | unknown;
   onApplyNextAction?: (
     leadId: string,
     nextAction: string,
@@ -66,12 +60,9 @@ type LeadDetailScreenProps = {
 };
 
 export function LeadDetailScreen({
-  customLeadStatuses = [],
-  isLoadingCustomLeadStatuses = false,
   lead,
   mode = "coordinator",
   canManageLead = mode === "advisor",
-  onApplyCustomStatus,
   onApplyNextAction,
   onBack,
   onViewFollowUps,
@@ -90,11 +81,6 @@ export function LeadDetailScreen({
   const [isNextActionModalVisible, setIsNextActionModalVisible] =
     useState(false);
 
-  const [customStatusInput, setCustomStatusInput] = useState("");
-  const [customStatusError, setCustomStatusError] = useState<string | null>(
-    null,
-  );
-  const [isSavingCustomStatus, setIsSavingCustomStatus] = useState(false);
   const [nextActionInput, setNextActionInput] = useState(lead.nextAction || "");
   const [nextActionAtInput, setNextActionAtInput] = useState(
     formatDateInput(lead.nextActionAt || lead.nextFollowUpAt || ""),
@@ -119,39 +105,7 @@ export function LeadDetailScreen({
   const nextAction =
     lead.nextAction || lead.notes || "Definir siguiente accion";
   const advisorName = lead.assignedAgentName || "Sin asesor";
-  const canManageCustomStatus =
-    canManageLead && Boolean(onApplyCustomStatus);
   const canManageNextAction = canManageLead && Boolean(onApplyNextAction);
-  const visibleCustomStatuses = useMemo(() => {
-    const statuses = new Set(
-      customLeadStatuses.map((status) => status.trim()).filter(Boolean),
-    );
-    if (lead.status) statuses.add(lead.status);
-    return Array.from(statuses);
-  }, [customLeadStatuses, lead.status]);
-
-  const applyCustomStatus = async (status: string) => {
-    const normalizedStatus = status.trim();
-    if (!normalizedStatus || !onApplyCustomStatus) return;
-
-    setIsSavingCustomStatus(true);
-    setCustomStatusError(null);
-    try {
-      await onApplyCustomStatus(lead.id, normalizedStatus);
-      setCustomStatusInput("");
-    } catch (error) {
-      console.warn(
-        "No se pudo actualizar el estado personalizado del lead:",
-        error,
-      );
-      setCustomStatusError(
-        "No se pudo actualizar el estado. Intenta de nuevo.",
-      );
-    } finally {
-      setIsSavingCustomStatus(false);
-    }
-  };
-
   const applyNextAction = async () => {
     const normalizedAction = nextActionInput.trim();
     const normalizedDate = normalizeDateInput(nextActionAtInput);

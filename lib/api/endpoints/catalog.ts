@@ -1,5 +1,8 @@
 import { coreApi } from "../client";
-import type { CatalogFilterResponse, PropertyMarkerResponse } from "@/modules/users/properties/types/Property/property.response";
+import type {
+  CatalogFilterResponse,
+  PropertyMarkerResponse,
+} from "@/modules/users/properties/types/Property/property.response";
 import type { CatalogPropertyPage } from "@/modules/users/properties/types/Property/property.model";
 import { mapApiPropertyToCard } from "@/modules/users/properties/mappers/catalog.map";
 
@@ -92,7 +95,7 @@ export async function getFiltersProperties(
       ...propertyFilters,
       limit: propertyFilters.limit ?? 10,
     };
-    
+
     Object.entries(filters).forEach(([key, value]) => {
       if (value !== undefined && value !== "") {
         params.append(key, String(value));

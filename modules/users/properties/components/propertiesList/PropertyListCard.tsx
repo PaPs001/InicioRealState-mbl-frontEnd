@@ -11,6 +11,8 @@ import {
   platformLineHeight,
 } from "@/theme/typography";
 import { formatText } from "@/lib/utils/property-catalog";
+import { propertyStatusConfig } from "../../constants/propertyConstants";
+import { propertieStatusColors } from "@/theme";
 
 export const PropertyCard = memo(function PropertyCard({
   property,
@@ -28,6 +30,13 @@ export const PropertyCard = memo(function PropertyCard({
   const shouldShowPropertyDetails = !property.isAland;
   const amenities = property.amenities?.slice(0, 3);
   const hasOne = property.amenities?.length === 1;
+  const status = property.statusProperty?.trim().toLowerCase();
+
+  const statusConfig =
+    status === "apartada" || status === "disponible"
+      ? propertyStatusConfig[status]
+      : undefined;
+
   return (
     <Pressable
       style={[styles.propertyCard, isSelected && styles.propertyCardSelected]}
@@ -65,12 +74,19 @@ export const PropertyCard = memo(function PropertyCard({
           ) : null}
           {property.hasSolarPanel ? (
             <View style={styles.SolarPanelPill}>
-              <SolarPanel width={13} height={13} stroke={'#626262'}/>
+              <SolarPanel width={13} height={13} stroke={"#626262"} />
               <Text style={styles.locationPillText}>Paneles Solares</Text>
             </View>
           ) : null}
         </View>
-        <View style={styles.availablePill}>
+        <View
+          style={[
+            styles.availablePill,
+            !statusConfig?.showFrontCard && {
+              backgroundColor: propertieStatusColors.reserved,
+            },
+          ]}
+        >
           <Text style={styles.availablePillText}>
             {property.statusProperty}
           </Text>
@@ -207,8 +223,8 @@ export const PropertyCard = memo(function PropertyCard({
                       color: "#929594",
                       fontSize: appFontScale[6],
                       lineHeight: platformLineHeight(8),
-                      textAlign: 'center',
-                      fontWeight: "bold"
+                      textAlign: "center",
+                      fontWeight: "bold",
                     }}
                     key={amenitie.name}
                     adjustsFontSizeToFit
@@ -221,11 +237,7 @@ export const PropertyCard = memo(function PropertyCard({
             })}
           </View>
         ) : null}
-        <View
-          style={[
-            styles.amenitiesSpace,
-          ]}
-        >
+        <View style={[styles.amenitiesSpace]}>
           {property.propertyType ? (
             <>
               <View style={styles.viewBlock}>

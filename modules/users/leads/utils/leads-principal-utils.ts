@@ -128,5 +128,5 @@ export function getAvatarUrl(name: string) {
 }
 
 export function formatLeadStatus(status: LeadStatus) {
-  return status || 'Sin estado'
+  return status === 'unclassified' ? 'Sin clasificar' : status || 'Sin estado'
 }

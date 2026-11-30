@@ -1,5 +1,7 @@
+import type { PropertyDownloadImage } from "@/modules/downloads/types";
 import { SvgProps } from "react-native-svg";
 import { ComponentType } from "react";
+import { PropertyCatalogStatus } from "../../constants/propertyConstants";
 
 export type PropertyDetailRoom = {
   id: string;
@@ -7,6 +9,8 @@ export type PropertyDetailRoom = {
   image: string;
   images: string[];
 };
+
+export type { PropertyDownloadImage } from "@/modules/downloads/types";
 
 export type TypeListProperty = "rent" | "sale" | undefined;
 
@@ -55,6 +59,7 @@ export interface SelectedPropertyMapped extends PropertyCard2 {
   amenitiesImages: PropertyDetailRoom[];
   images: string[];
   previewImages: string[];
+  downloadableImages?: PropertyDownloadImage[];
   developmentAmenities: AmenitiesMapped[];
   detailedEquipment: AmenitiesMapped[];
   titleCode: string;

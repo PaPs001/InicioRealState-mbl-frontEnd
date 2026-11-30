@@ -53,6 +53,10 @@ export const ImagePreviewModal = ({
               horizontal
               pagingEnabled
               initialScrollIndex={safeIndex}
+              initialNumToRender={3}
+              maxToRenderPerBatch={2}
+              windowSize={3}
+              extraData={safeIndex}
               showsHorizontalScrollIndicator={false}
               keyExtractor={(_, index) => String(index)}
               getItemLayout={(_, index) => ({
@@ -70,6 +74,7 @@ export const ImagePreviewModal = ({
                 <View style={{ width: pageWidth, height: "100%" }}>
                   <PropertyImage
                     uri={item}
+                    enabled={Math.abs(index - safeIndex) <= 1}
                     style={styles.image}
                     resizeMode="contain"
                     accessibilityLabel={`Imagen ${index + 1} de ${images.length}`}

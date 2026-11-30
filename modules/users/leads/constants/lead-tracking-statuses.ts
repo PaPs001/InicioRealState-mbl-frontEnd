@@ -15,6 +15,13 @@ export const LEAD_TRACKING_STATUSES = [
 ] as const;
 
 export type LeadTrackingStatus = (typeof LEAD_TRACKING_STATUSES)[number];
+export const UNCLASSIFIED_LEAD_STATUS = "unclassified";
+export type LeadReadStatus = LeadTrackingStatus | typeof UNCLASSIFIED_LEAD_STATUS;
+
+export function isLeadTrackingStatus(status: unknown): status is LeadTrackingStatus {
+  return typeof status === "string" &&
+    (LEAD_TRACKING_STATUSES as readonly string[]).includes(status);
+}
 
 export function normalizeLeadStatus(status: string) {
   return status
@@ -25,6 +32,15 @@ export function normalizeLeadStatus(status: string) {
     .trim()
     .replace(/\s+/g, " ")
     .toUpperCase();
+}
+
+const statusesByName = new Map(
+  LEAD_TRACKING_STATUSES.map((status) => [normalizeLeadStatus(status), status]),
+);
+
+export function resolveLeadTrackingStatus(status: unknown): LeadTrackingStatus | null {
+  if (typeof status !== "string") return null;
+  return statusesByName.get(normalizeLeadStatus(status)) ?? null;
 }
 
 export function isLeadStatus(status: string, ...expected: string[]) {

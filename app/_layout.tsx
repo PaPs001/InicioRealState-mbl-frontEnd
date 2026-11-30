@@ -2,6 +2,7 @@ import { Stack, usePathname, useRouter, ThemeProvider, DefaultTheme  } from 'exp
 import { AuthProvider } from '@/contexts/AuthContext'
 import { useSessionDomain } from '@/contexts/auth/use-session-domain'
 import { SettingsProvider } from '@/modules/settings'
+import { PropertyImageDownloadProvider } from '@/modules/downloads'
 import {NavigationBar} from 'expo-navigation-bar'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
@@ -124,7 +125,9 @@ export default function RootLayout(){
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthProvider>
         <SettingsProvider>
-          <RootNavigator />
+          <PropertyImageDownloadProvider>
+            <RootNavigator />
+          </PropertyImageDownloadProvider>
         </SettingsProvider>
       </AuthProvider>
     </GestureHandlerRootView>

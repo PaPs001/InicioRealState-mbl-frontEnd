@@ -1,5 +1,7 @@
 import type { DatePropertyCard } from "@/lib/types";
-import { useMemo, useState, type ReactNode } from "react";
+import type { PropertyDetailRoom } from "../types/Property/property.model";
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ImageViewport } from "../services/image-viewport";
 import {
   ActivityIndicator,
   ScrollView,
@@ -23,6 +25,7 @@ import { PropertyCarousel } from "../components/selectedProperties/PropertyCarou
 import { PriceCard } from "../components/PriceCard";
 import { styles } from "./styles/selectedProperty.styles";
 import { useSelectedProperty } from "../hooks/useSelectedProperty";
+import { useDownloadImages, PropertyImageDownloadStatus, DownloadAllImagesModal } from "@/modules/downloads";
 import { generalColors, textColor } from "@/theme";
 import { AppModal } from "@/components/AppModal";
 import { usePropertyCatalogImage } from "../hooks/useFileProperties";
@@ -35,10 +38,14 @@ export const PropertiesList = () => {
   }>();
 
   const [isAppointmentVisible, setIsAppointmentVisible] = useState(false);
+  const [imageViewport] = useState(() => new ImageViewport());
+  const [downloadConfirmationPropertyId, setDownloadConfirmationPropertyId] = useState<string | null>(null);
 
   const propertyId = Array.isArray(params.propertyId)
     ? params.propertyId[0]
     : params.propertyId;
+
+  const imageDownload = useDownloadImages(propertyId);
 
   const { generateAndOpenImage, isGeneratingImage } =
     usePropertyCatalogImage(propertyId);
@@ -82,6 +89,7 @@ export const PropertiesList = () => {
 
   const equipmentTitle = property?.isAland ? "Caracteristicas" : "Equipamiento";
   const typeText = property?.isAland ? "Colonia" : "Desarrollo inmobiliario";
+  const downloadableImages = property?.downloadableImages ?? [];
 
   if (isLoading || !property) {
     return (
@@ -126,10 +134,15 @@ export const PropertiesList = () => {
     return (
       <View style={styles.safeArea}>
         <GalleryImages
+          key={propertyId}
           images={property.images}
-          onClose={() => setSeeGalleryImages(false)}
+          onClose={() => {
+            imageViewport.update(0, imageViewport.getSnapshot().height);
+            setSeeGalleryImages(false);
+          }}
           onFavorite={() => {}}
-          onShare={() => generateAndOpenImage()}
+          downloadableImages={downloadableImages}
+          download={imageDownload}
         />
       </View>
     );
@@ -195,6 +208,16 @@ export const PropertiesList = () => {
   return (
     <View style={styles.safeArea}>
       <ScrollView
+        onLayout={({ nativeEvent }) => {
+          const height = nativeEvent.layout.height;
+          imageViewport.update(imageViewport.getSnapshot().top, height);
+        }}
+        onScroll={({ nativeEvent }) => {
+          const top = nativeEvent.contentOffset.y;
+          const height = nativeEvent.layoutMeasurement.height;
+          imageViewport.update(top, height);
+        }}
+        scrollEventThrottle={100}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.propertyListContent}
         refreshControl={
@@ -203,6 +226,13 @@ export const PropertiesList = () => {
       >
         <ImagesRoulette
           onBack={() => router.back()}
+          onDownload={() => {
+            if (propertyId && downloadableImages.length && !imageDownload.isDownloading) {
+              setDownloadConfirmationPropertyId(propertyId);
+            }
+          }}
+          downloadDisabled={!propertyId || !downloadableImages.length}
+          isDownloading={imageDownload.isDownloading}
           onFavorite={() => {}}
           onShare={() => generateAndOpenImage()}
           onOpenGallery={() => {
@@ -212,6 +242,9 @@ export const PropertiesList = () => {
           status={property.statusProperty}
         />
         <View style={styles.container}>
+          <PropertyImageDownloadStatus
+            download={imageDownload}
+          />
           <View style={styles.operationContainer}>
             <View style={styles.operationIcon}>
               <OperationLogo width={45} height={45} />
@@ -220,7 +253,7 @@ export const PropertiesList = () => {
               adjustsFontSizeToFit
               numberOfLines={1}
               style={styles.operationText}
-            > 
+            >
               {operationLabel}
             </Text>
             <icons.SealChek
@@ -272,7 +305,11 @@ export const PropertiesList = () => {
                           {property.propertyArea}
                         </Text>
                       </View>
-                      <Text adjustsFontSizeToFit numberOfLines={1} style={styles.landMetricLabel}>
+                      <Text
+                        adjustsFontSizeToFit
+                        numberOfLines={1}
+                        style={styles.landMetricLabel}
+                      >
                         Superficie del terreno
                       </Text>
                     </View>
@@ -297,7 +334,11 @@ export const PropertiesList = () => {
                           ))}
                         </View>
                       </View>
-                      <Text adjustsFontSizeToFit numberOfLines={1} style={styles.landMetricLabel}>
+                      <Text
+                        adjustsFontSizeToFit
+                        numberOfLines={1}
+                        style={styles.landMetricLabel}
+                      >
                         Medidas de los {measurements.length} lados
                       </Text>
                     </View>
@@ -358,18 +399,6 @@ export const PropertiesList = () => {
                       />
                     </>
                   ) : null}
-                  {/*{property.statusAmenitie ? (
-                  <View style={styles.moreFeaturesContainer}>
-                    <icons.ArmChairSe />
-                    <Text
-                      adjustsFontSizeToFit
-                      numberOfLines={2}
-                      style={styles.moreFeaturesText}
-                    >
-                      {property.statusAmenitie}
-                    </Text>
-                  </View>
-                ) : null}*/}
                 </>
               )}
             </View>
@@ -462,20 +491,20 @@ export const PropertiesList = () => {
           </>
         )}
         {property.rooms.length > 0 && (
-          <PropertySection title="Donde vas a vivir">
-            <PropertyCarousel
-              key={`rooms-${propertyId}`}
-              items={property.rooms}
-            />
-          </PropertySection>
+          <PropertyCarouselSection
+            key={`rooms-${propertyId}`}
+            title="Donde vas a vivir"
+            items={property.rooms}
+            viewport={imageViewport}
+          />
         )}
         {property.amenitiesImages.length > 0 && (
-          <PropertySection title="Amenidades">
-            <PropertyCarousel
-              key={`amenities-${propertyId}`}
-              items={property.amenitiesImages}
-            />
-          </PropertySection>
+          <PropertyCarouselSection
+            key={`amenities-${propertyId}`}
+            title="Amenidades"
+            items={property.amenitiesImages}
+            viewport={imageViewport}
+          />
         )}
         <PropertySection title="Dónde vas a estar">
           <View style={styles.mapPrincipalContainer}>
@@ -544,16 +573,6 @@ export const PropertiesList = () => {
                 Abrir en Google Maps
               </Text>
             </Pressable>
-            {/*<View style={styles.mapTextAdviseContainer}>
-              <icons.Lock />
-              <Text
-                numberOfLines={2}
-                adjustsFontSizeToFit
-                style={styles.mapText}
-              >
-                La ubicación exacta se comparte al confirmar la visita
-              </Text>
-            </View>*/}
           </View>
         </PropertySection>
       </ScrollView>
@@ -597,10 +616,43 @@ export const PropertiesList = () => {
           lockAppointmentType
         />
       )}
+      <DownloadAllImagesModal
+        visible={Boolean(propertyId && downloadConfirmationPropertyId === propertyId)}
+        total={downloadableImages.length}
+        disabled={!propertyId || !downloadableImages.length || imageDownload.isDownloading}
+        onClose={() => setDownloadConfirmationPropertyId(null)}
+        onConfirm={() => {
+          if (propertyId && downloadableImages.length && !imageDownload.isDownloading) {
+            void imageDownload.downloadAllImages(downloadableImages);
+          }
+        }}
+      />
       <LoadingOverlay visible={isGeneratingImage} />
     </View>
   );
 };
+
+function PropertyCarouselSection({ title, items, viewport }: {
+  title: string;
+  items: PropertyDetailRoom[];
+  viewport: ImageViewport;
+}) {
+  const bounds = useSyncExternalStore(viewport.subscribe, viewport.getSnapshot, viewport.getSnapshot);
+  const [layout, setLayout] = useState<{ y: number; height: number } | null>(null);
+  // Measure the section in the ScrollView's content coordinates, including its title.
+  const enabled = !!layout && bounds.height > 0
+    && layout.y <= bounds.top + bounds.height + 200
+    && layout.y + layout.height >= bounds.top - 200;
+  return (
+    <View
+      style={[styles.sectionContainer, styles.listSection]}
+      onLayout={({ nativeEvent }) => setLayout({ y: nativeEvent.layout.y, height: nativeEvent.layout.height })}
+    >
+      <Text style={styles.sectionTitle}>{title}</Text>
+      <PropertyCarousel items={items} enabled={enabled} />
+    </View>
+  );
+}
 
 function PropertySection({
   title,
@@ -650,13 +702,13 @@ function PropertyMetric({
     <View style={styles.propertyMetricContainer}>
       <View style={styles.propertyMetricHead}>
         {icon}
-          <Text
-            adjustsFontSizeToFit
-            numberOfLines={1}
-            style={styles.metricNumber}
-          >
-            {value}
-          </Text>
+        <Text
+          adjustsFontSizeToFit
+          numberOfLines={1}
+          style={styles.metricNumber}
+        >
+          {value}
+        </Text>
       </View>
       <Text adjustsFontSizeToFit numberOfLines={1} style={styles.metricText}>
         {label}

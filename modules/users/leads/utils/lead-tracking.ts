@@ -1,17 +1,18 @@
 import type { PropertyLead } from '@/lib/types'
 import { leadTrackingStatusCards } from '../constants/lead-tracking-layout'
-import { isLeadStatus } from '../constants/lead-tracking-statuses'
+import { isLeadStatus, resolveLeadTrackingStatus } from '../constants/lead-tracking-statuses'
+import type { MetricData } from '../types/leads.model'
 import { getLeadOrigin } from '../constants/lead-origins'
 
 export function isUnclassifiedTrackingLead(lead: PropertyLead) {
-  return !leadTrackingStatusCards.some(card => isLeadStatus(lead.status, card.title))
+  return resolveLeadTrackingStatus(lead.status) === null
 }
 
-export function buildLeadTrackingGroups(leads: PropertyLead[]) {
-  return leadTrackingStatusCards.map(card => ({
-    ...card,
-    numberLeads: leads.filter(lead => isLeadStatus(lead.status, card.title)).length,
-  }))
+export function buildLeadTrackingGroups(metrics: MetricData | null) {
+  return leadTrackingStatusCards.map(card => {
+    const status = resolveLeadTrackingStatus(card.title)
+    return { ...card, numberLeads: status ? metrics?.countsByStatus[status] ?? 0 : 0 }
+  })
 }
 
 export function filterTrackingLeads(leads: PropertyLead[], status: string, origin?: string) {

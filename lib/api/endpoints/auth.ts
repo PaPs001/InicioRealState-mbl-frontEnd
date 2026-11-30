@@ -43,7 +43,7 @@ export type BackendProfileImagePayload = {
   };
 };
 
-export type UploadImageDocumentType = "profilephoto" | "agentpresentation";
+export type UploadImageDocumentType = "profile" | "agentpresentation";
 
 export type UploadProfileImageResponse = {
   url: string;
@@ -794,7 +794,7 @@ export async function updateUserProfile(
 export async function uploadProfileImage(
   payload: BackendProfileImagePayload,
   token: string,
-  documentType: UploadImageDocumentType = "profilephoto",
+  documentType: UploadImageDocumentType = "profile",
 ): Promise<UploadProfileImageResponse> {
   if (!payload.image.uri || !payload.image.name || !payload.image.type) {
     throw new Error(
@@ -843,6 +843,8 @@ export async function getUploadedProfileImage(
   const response = await fetchWithAuthRetry(API_URLS.CORE, "/uploads/", {
     method: "GET",
     token,
+    cache: "no-store",
+    headers: { "Cache-Control": "no-cache" },
   });
 
   if (!response.ok) {
@@ -917,7 +919,7 @@ async function deleteUploadedImage(
 }
 
 export async function deleteUploadedProfileImage(token: string): Promise<void> {
-  return deleteUploadedImage(token, "profilephoto");
+  return deleteUploadedImage(token, "profile");
 }
 
 export async function deleteUploadedAgentPresentationImage(
@@ -928,7 +930,7 @@ export async function deleteUploadedAgentPresentationImage(
 
 function getUploadedProfileFile(
   payload: unknown,
-  documentType: UploadImageDocumentType = "profilephoto",
+  documentType: UploadImageDocumentType = "profile",
 ): UploadProfileImageResponse | null {
   if (!payload || typeof payload !== "object") return null;
 

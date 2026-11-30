@@ -31,7 +31,11 @@ export function LoadingOverlay({
         accessibilityState={{ busy: true }}
       >
         <ActivityIndicator size="large" color={generalColors.greenTitle} />
-        {message ? <Text style={styles.message}>{message}</Text> : null}
+        {message ? (
+          <Text adjustsFontSizeToFit numberOfLines={2} style={styles.message}>
+            {message}
+          </Text>
+        ) : null}
       </View>
     </Modal>
   );

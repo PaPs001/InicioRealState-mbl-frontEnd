@@ -1,10 +1,10 @@
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
-import AppLoadingScreen from "@/components/animations/AppLoadingScreen";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLeadsPrincipalScreen } from "../hooks/useLeadsPrincipalScreen";
 import { LeadDetailScreen } from "./leadsDetailsScreen";
 import { useLeadTrackingRoutes } from "../hooks/useLeadTrackingRoutes";
+import { LoadingOverlay } from "@/components/LoadingOverlay";
 
 export default function LeadDetailRouteScreen() {
   const routes = useLeadTrackingRoutes();
@@ -14,7 +14,9 @@ export default function LeadDetailRouteScreen() {
       ? router.back()
       : router.replace(routes.index as never);
   const lead = flow.selectedLead;
-  if (!lead && flow.isLoadingLeads) return <AppLoadingScreen />;
+  if (!lead && flow.isLoadingLeads) {
+    return <LoadingOverlay visible message="Cargando información del lead..." />;
+  }
   return (
     <SafeAreaView
       edges={["left", "right", "bottom"]}
@@ -25,9 +27,6 @@ export default function LeadDetailRouteScreen() {
           lead={lead.rawLead}
           mode={routes.mode}
           canManageLead
-          customLeadStatuses={flow.customLeadStatuses}
-          isLoadingCustomLeadStatuses={flow.isLoadingCustomLeadStatuses}
-          onApplyCustomStatus={flow.applyCustomLeadStatus}
           onApplyNextAction={flow.applyLeadNextAction}
           onBack={goBack}
           onViewFollowUps={() => flow.openLeadFollowUps(lead)}

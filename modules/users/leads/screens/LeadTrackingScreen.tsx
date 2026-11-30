@@ -16,7 +16,7 @@ import {
   clasificationLeads,
 } from "../constants/lead-tracking-layout";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { PropertyLead } from "@/lib/types";
 import { getLeadPropertyLabel } from "../utils/leads-principal-utils";
 import { LeadCard } from "../components/leadsTracking/leadcard";
@@ -32,13 +32,26 @@ import { FilterChip } from "@/components/FilterChip";
 import { Plus } from "lucide-react-native";
 import { LeadCreateModal } from "../components/LeadPrincipalScreen/LeadCreateModal";
 import { useCreateLead } from "../hooks/useCreateLead";
+import { useMetrics } from "../hooks/useMetrics";
+import { useSessionDomain } from "@/contexts/auth/use-session-domain";
+import { isLeadStatus } from "../constants/lead-tracking-statuses";
 
 export const LeadTrackingScreen = () => {
+  const { currentUser } = useSessionDomain();
+  const {
+    metrics,
+    isLoading: isMetricsLoading,
+    error: metricsError,
+    reload: reloadMetrics,
+  } = useMetrics(currentUser?.agentLeadNotion?.name?.trim() || currentUser?.name || "");
   const routes = useLeadTrackingRoutes();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [actionLead, setActionLead] = useState<PropertyLead | null>(null);
-  const { leads: records, isLoading, error, reload } = useLeadTrackingRecords();
+  const { leads: records, isLoading, error, reload: reloadRecords } = useLeadTrackingRecords();
+  const reload = useCallback(async () => {
+    await Promise.all([reloadRecords(), reloadMetrics()]);
+  }, [reloadRecords, reloadMetrics]);
   const {
     createLeadError,
     createLeadForm,
@@ -58,16 +71,13 @@ export const LeadTrackingScreen = () => {
   })
   const searchResults = searchTrackingLeadsByName(filteredRecords, searchQuery);
 
-  const groups = buildLeadTrackingGroups(filteredRecords);
-
-  /// solamente se encargan de obtener el conteo especifico para dos categorias
-  const priorityCount = groups
-    .filter((group) => group.type === "ALTA PRIORIDAD")
-    .reduce((sum, group) => sum + group.numberLeads, 0);
+  const groups = buildLeadTrackingGroups(metrics);
+  const countsUnavailable = isMetricsLoading || !!metricsError || !metrics;
+  const priorityCount = metrics?.countsByStatus["EN PERFILAMIENTO"] ?? 0;
   const newCount =
-    groups.find((group) => group.title === "LEAD NUEVO")?.numberLeads ?? 0;
+    groups.find((group) => isLeadStatus(group.title, "LEAD NUEVO"))?.numberLeads ?? 0;
     
-  const unclassifiedCount = filteredRecords.filter(isUnclassifiedTrackingLead).length;
+  const unclassifiedCount = metrics?.unclassifiedCount ?? 0;
   const openStatus = (status: string) =>
     router.push({
       pathname: routes.selecting,
@@ -80,7 +90,7 @@ export const LeadTrackingScreen = () => {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.container}
         refreshControl={
-          <RefreshControl refreshing={isLoading} onRefresh={reload} />
+          <RefreshControl refreshing={isLoading || isMetricsLoading} onRefresh={reload} />
         }
       >
         <logos.irsPrincipal style={styles.logoContainer} />
@@ -208,7 +218,7 @@ export const LeadTrackingScreen = () => {
                       },
                     ]}
                   >
-                    {isLoading || error ? "—" : priorityCount}
+                    {countsUnavailable ? "—" : priorityCount}
                   </Text>
                   <Text
                     style={[
@@ -218,7 +228,7 @@ export const LeadTrackingScreen = () => {
                       },
                     ]}
                   >
-                    Perfilamento / Cierre
+                    En perfilamiento
                   </Text>
                 </View>
               </View>
@@ -252,19 +262,19 @@ export const LeadTrackingScreen = () => {
                     Leads Nuevos
                   </Text>
                   <Text style={styles.numberCardText}>
-                    {isLoading || error ? "—" : newCount}
+                    {countsUnavailable ? "—" : newCount}
                   </Text>
                   <Text style={styles.subtitleCardText}>Por Contactar hoy</Text>
                 </View>
               </View>
             </View>
-            {error && (
-              <Pressable onPress={reload}>
-                <Text>{error} Reintentar</Text>
+            {metricsError && (
+              <Pressable onPress={reloadMetrics}>
+                <Text>{metricsError} Reintentar</Text>
               </Pressable>
             )}
-            {isLoading && <Text>Cargando leads...</Text>}
-            {!isLoading && !error && records.length === 0 && (
+            {isMetricsLoading && <Text>Cargando conteos...</Text>}
+            {!countsUnavailable && metrics?.totalCount === 0 && (
               <Text>No hay leads registrados.</Text>
             )}
             {}
@@ -289,7 +299,7 @@ export const LeadTrackingScreen = () => {
               />
             </View>
 
-            {unclassifiedCount > 0 && (
+            {!countsUnavailable && unclassifiedCount > 0 && (
               <View style={styles.clasificationContainer}>
                 <Pressable
                   style={[
@@ -398,7 +408,7 @@ export const LeadTrackingScreen = () => {
                         <View key={lead.title}>
                           <Pressable
                             onPress={() => openStatus(lead.title)}
-                            disabled={isLoading || !!error}
+                            disabled={countsUnavailable}
                             style={[
                               styles.clasificationCard,
                               {
@@ -444,7 +454,7 @@ export const LeadTrackingScreen = () => {
                                   style={styles.numberLeads}
                                   adjustsFontSizeToFit
                                 >
-                                  {isLoading || error ? "—" : lead.numberLeads}{" "}
+                                  {countsUnavailable ? "—" : lead.numberLeads}{" "}
                                   leads
                                 </Text>
                               </View>

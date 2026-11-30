@@ -17,10 +17,9 @@ import {
 } from "../LeadPrincipalScreen/LeadCreateModal";
 import { LEAD_ORIGINS } from "../../constants/lead-origins";
 
-import { leadTrackingStatusCards } from "../../constants/lead-tracking-layout";
-import { isLeadStatus } from "../../constants/lead-tracking-statuses";
+import { LEAD_TRACKING_STATUSES, isLeadTrackingStatus, isLeadStatus } from "../../constants/lead-tracking-statuses";
 
-const statuses = leadTrackingStatusCards.map((card) => card.title);
+const statuses = LEAD_TRACKING_STATUSES;
 
 function getForm(lead: PropertyLead) {
   return {
@@ -108,7 +107,7 @@ export function LeadActionsModal({
     }
     if (
       (mode === "status" || form.status !== initial.status) &&
-      !statuses.includes(form.status)
+      !isLeadTrackingStatus(form.status)
     ) {
       setError("Selecciona uno de los estatus disponibles.");
       return;
@@ -118,13 +117,15 @@ export function LeadActionsModal({
     try {
       if (mode === "delete")
         await deleteBackendLeadV2Records([lead.id], authToken);
-      else if (mode === "status")
+      else if (mode === "status") {
+        const status = form.status;
+        if (!isLeadTrackingStatus(status)) return;
         await setBackendLeadV2Status(
           lead.id,
-          { status: form.status },
+          { status },
           authToken,
         );
-      else {
+      } else {
         const payload: UpdateBackendLeadV2Payload = {};
         for (const key of [
           "fullName",
@@ -139,7 +140,13 @@ export function LeadActionsModal({
           "nextActionAt",
           "nextFollowUpAt",
         ] as const) {
-          if (form[key] !== initial[key]) payload[key] = form[key].trim();
+          if (form[key] !== initial[key]) {
+            if (key === "status") {
+              if (isLeadTrackingStatus(form.status)) payload.status = form.status;
+            } else {
+              payload[key] = form[key].trim();
+            }
+          }
         }
         if (form.estimatedBudget !== initial.estimatedBudget)
           payload.estimatedBudget = form.estimatedBudget.trim()
@@ -235,7 +242,7 @@ export function LeadActionsModal({
                 void submit();
               },
               mode === "delete",
-              mode === "status" && !statuses.includes(form.status),
+              mode === "status" && !isLeadTrackingStatus(form.status),
             )}
             {action("Cancelar", onClose)}
           </View>

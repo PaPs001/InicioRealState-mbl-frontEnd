@@ -2,6 +2,20 @@ import { BackButton } from "@/assets";
 import { StyleSheet } from "react-native";
 import { generalColors } from "@/theme";
 export const styles = StyleSheet.create({
+    downloadPanel: { backgroundColor: "#fff", padding: 12, gap: 10 },
+    selectionTitle: { color: generalColors.greenTitle, fontSize: 15, fontWeight: "600" },
+    downloadActions: { flexDirection: "row", gap: 10 },
+    cancelButton: { padding: 12, borderWidth: 1, borderColor: generalColors.greenTitle, borderRadius: 10 },
+    cancelButtonText: { color: generalColors.greenTitle, fontWeight: "600" },
+    downloadButton: { flex: 1, flexDirection: "row", gap: 8, justifyContent: "center", alignItems: "center", padding: 12, borderRadius: 10, backgroundColor: generalColors.greenTitle },
+    downloadButtonText: { color: "#fff", fontWeight: "600" },
+    disabledButton: { opacity: 0.6 },
+    downloadStatus: { maxHeight: 180 },
+    selectionOverlay: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, borderWidth: 3, borderColor: "transparent", backgroundColor: "#00000020", padding: 8, alignItems: "flex-end" },
+    selectedOverlay: { borderColor: generalColors.greenTitle, backgroundColor: "#356b2d30" },
+    selectionBadge: { minWidth: 26, minHeight: 26, paddingHorizontal: 4, borderRadius: 13, backgroundColor: "#fff", borderWidth: 2, borderColor: generalColors.greenTitle, justifyContent: "center", alignItems: "center" },
+    selectedBadge: { backgroundColor: generalColors.greenTitle },
+    selectionBadgeText: { fontSize: 12, color: "#111", fontWeight: "700" },
     container:{
         flex: 1,
         position: 'relative',
