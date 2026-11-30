@@ -17,8 +17,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { PropertyDownloadImage } from "../../types/Property/property.model";
 import {
   PropertyImageDownloadStatus,
+  DownloadAllImagesModal,
   type PropertyImageDownload,
-} from "../PropertyImageDownloadStatus";
+} from "@/modules/downloads";
 type GalleryProps = {
   images: string[];
   onClose: () => void;
@@ -96,6 +97,15 @@ export const GalleryImages = ({
   const insets = useSafeAreaInsets();
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
+  const [confirmDownloadAll, setConfirmDownloadAll] = useState(false);
+  const requestDownload = () => {
+    if (!download || download.isDownloading || !downloadableImages.length) return;
+    if (!selectedKeys.size) {
+      setConfirmDownloadAll(true);
+      return;
+    }
+    void download.downloadAllImages(downloadableImages, [...selectedKeys]);
+  };
   const byUri = useMemo(() => {
     const entries = new Map<string, PropertyDownloadImage>();
     for (const image of downloadableImages) {
@@ -168,7 +178,7 @@ export const GalleryImages = ({
             <GalleryBlock
               images={item.images}
               pattern={item.pattern}
-              enabled={visibleBlocks.has(index)}
+              enabled={visibleBlocks.has(index) || visibleBlocks.has(index - 1)}
               onSelect={handlePhotoPress}
             />
           )}
@@ -246,19 +256,16 @@ export const GalleryImages = ({
                       download.isDownloading ||
                       !downloadableImages.length
                     }
-                    onPress={() => {
-                      void download?.downloadAllImages(
-                        downloadableImages,
-                        selectedKeys.size ? [...selectedKeys] : undefined,
-                      );
-                    }}
+                    onPress={requestDownload}
                   >
                     {download?.isDownloading && (
                       <ActivityIndicator size="small" color="#fff" />
                     )}
                     <Text style={styles.downloadButtonText}>
                       {download?.isDownloading
-                        ? "Descargando…"
+                        ? download.progress.status === "queued"
+                          ? "En cola…"
+                          : "Descargando…"
                         : selectedKeys.size
                           ? `Descargar (${selectedKeys.size})`
                           : "Descargar todo"}
@@ -277,6 +284,13 @@ export const GalleryImages = ({
             )}
           </View>
         )}
+        <DownloadAllImagesModal
+          visible={confirmDownloadAll}
+          total={downloadableImages.length}
+          disabled={!download || download.isDownloading}
+          onClose={() => setConfirmDownloadAll(false)}
+          onConfirm={() => { void download?.downloadAllImages(downloadableImages); }}
+        />
         {selectedImage ? (
           <ImagePreviewModal
             images={images}

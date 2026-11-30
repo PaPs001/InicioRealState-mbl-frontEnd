@@ -11,6 +11,7 @@ import type {
   SelectedPropertyResponse,
 } from "../types/Property/property.response";
 import * as normalizeFunctions from "@/lib/utils/property-catalog";
+import { getPropertyImageUri } from "../services/property-image-source";
 
 type CardSource = Omit<
   PropertyMarkerResponse,
@@ -76,7 +77,6 @@ export function mapApiMarkerToCard(
 
 export function mapSelectedProperty(
   item: SelectedPropertyResponse,
-  resolvedImages: ReadonlyMap<string, string> = new Map(),
 ): SelectedPropertyMapped {
   const galleryImages = new Set<string>();
   const roomGroups = new Map<string, PropertyDetailRoom>();
@@ -85,7 +85,7 @@ export function mapSelectedProperty(
   
 
   for (const image of item.images ?? item.Images ?? []) {
-    const url = resolvedImages.get(image.key) || undefined;
+    const url = getPropertyImageUri(image);
     if (!url) continue;
 
     galleryImages.add(url);
@@ -100,7 +100,7 @@ export function mapSelectedProperty(
     if (!name) continue;
 
     const groups = isAmenity ? amenityGroup : roomGroups;
-    const existingRoom = groups.get(name);
+    const existingRoom = groups.get(normalizeFunctions.normalizeText(name));
 
     if (existingRoom) {
       if (!existingRoom.images.includes(url)) existingRoom.images.push(url);
@@ -137,7 +137,7 @@ export function mapSelectedProperty(
       key: image.key,
       originalName: image.originalName,
       contentType: image.contentType,
-      previewUri: resolvedImages.get(image.key) || image.url || undefined,
+      previewUri: getPropertyImageUri(image),
       sourceUrl: image.url || undefined,
     })),
     rooms: [...newSortRooms.values()],

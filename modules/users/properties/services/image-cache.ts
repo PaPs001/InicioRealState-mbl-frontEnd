@@ -1,7 +1,10 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { Platform } from "react-native";
+import { cacheUploadedFile } from "@/lib/services/uploaded-file-cache";
+import { getPropertyImageKey } from "./property-image-source";
+import { ImageRequestQueue } from "./image-request-queue";
 
-const pending = new Map<string, Promise<string>>();
+const requests = new ImageRequestQueue(3);
 const MAX_BYTES = 100 * 1024 * 1024;
 const MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 let maintenance = Promise.resolve();
@@ -66,10 +69,13 @@ async function downloadImage(url: string) {
   return destination;
 }
 
-export function getCachedPropertyImage(url: string) {
-  const request = pending.get(url);
-  if (request) return request;
-  const next = downloadImage(url).finally(() => pending.delete(url));
-  pending.set(url, next);
-  return next;
+export function getCachedPropertyImage(url: string, token?: string | null) {
+  const key = getPropertyImageKey(url);
+  return requests.load(key ? `${token}:${url}` : url, async () => {
+    if (key) {
+      if (!token) throw new Error('Inicia sesión para cargar la imagen.');
+      return cacheUploadedFile({ storageKey: key, token, namespace: 'property-images' });
+    }
+    return downloadImage(url);
+  });
 }

@@ -3,7 +3,6 @@ import {
   getSelectedProperty,
 } from "../services/properties.service";
 import { useEffect, useState } from "react";
-import { cacheUploadedFile } from "@/lib/services/uploaded-file-cache";
 import { useAuth } from "@/contexts/AuthContext";
 import { mapSelectedProperty } from "../mappers/catalog.map";
 import type { SelectedPropertyMapped } from "../types/Property/property.model";
@@ -43,23 +42,7 @@ export function useSelectedProperty(propertyId?: string) {
         setProperty(cached ? mapSelectedProperty(cached) : null);
         const data = await getSelectedProperty(id, token, refreshVersion > 0);
 
-        const resolvedImages = new Map<string, string>();
-        await Promise.all((data.images ?? data.Images ?? []).map(async (image) => {
-          if (!image.key) return;
-          try {
-            const localUri = await cacheUploadedFile({
-              storageKey: image.key,
-              token,
-              namespace: "property-images",
-              contentType: image.contentType,
-            });
-            resolvedImages.set(image.key, localUri);
-          } catch (error) {
-            console.warn("No se pudo cargar una imagen de la propiedad:", error);
-          }
-        }));
-
-        if (active) setProperty(mapSelectedProperty(data, resolvedImages));
+        if (active) setProperty(mapSelectedProperty(data));
       } catch (error) {
         if (active) {
           const failure = error && typeof error === "object" ? error : null;

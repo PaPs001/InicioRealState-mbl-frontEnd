@@ -33,7 +33,6 @@ export const styles = StyleSheet.create({
     },
     imagesContainer:{
         position: 'relative',
-        width: 100,
         height: 90,
     },
     imagesCountOverlay:{

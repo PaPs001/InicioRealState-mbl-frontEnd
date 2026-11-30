@@ -1,3 +1,4 @@
+import type { PropertyDownloadImage } from "@/modules/downloads/types";
 import { SvgProps } from "react-native-svg";
 import { ComponentType } from "react";
 import { PropertyCatalogStatus } from "../../constants/propertyConstants";
@@ -9,13 +10,7 @@ export type PropertyDetailRoom = {
   images: string[];
 };
 
-export type PropertyDownloadImage = {
-  key: string;
-  originalName: string;
-  contentType: string;
-  previewUri?: string;
-  sourceUrl?: string;
-};
+export type { PropertyDownloadImage } from "@/modules/downloads/types";
 
 export type TypeListProperty = "rent" | "sale" | undefined;
 

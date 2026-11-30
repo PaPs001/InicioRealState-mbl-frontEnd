@@ -10,6 +10,7 @@ import {
   uploadProfileImage,
 } from '@/lib/api'
 import { cacheUploadedFile } from '@/lib/services/uploaded-file-cache'
+import { updateProfilePhotoCache } from '@/lib/services/profile-photo-cache'
 import type { ProfileImageTarget, SelectedProfileImage } from '../types'
 import { validateAgentPresentationImage } from '../utils/validateAgentPresentationImage'
 
@@ -88,29 +89,8 @@ export function useProfileImageUpload({
       if (target === 'profile') {
         await deleteUploadedProfileImage(authToken)
         const uploadedImage = await uploadProfileImage({ image: selectedImage }, authToken)
-        const profilePhotoKey = uploadedImage.key
-          || uploadedImage.storageKey
-          || currentUser.profilePhotoKey
-
-        await setAuthSession(
-          { ...currentUser, avatar: uploadedImage.url, profilePhotoKey },
-          authToken,
-          refreshToken,
-        )
-
-        if (profilePhotoKey) {
-          await cacheUploadedFile({
-            storageKey: profilePhotoKey,
-            token: authToken,
-            namespace: 'profile-photos',
-            contentType: uploadedImage.contentType,
-          }).then(setProfileAvatarUri).catch(cacheError => {
-            console.warn('No se pudo cachear la foto de perfil recién subida:', cacheError)
-            setProfileAvatarUri(uploadedImage.url)
-          })
-        } else {
-          setProfileAvatarUri(uploadedImage.url)
-        }
+        const uri = await updateProfilePhotoCache(currentUser.id, uploadedImage, authToken)
+        setProfileAvatarUri(uri)
         Alert.alert('Foto actualizada', 'La foto de perfil se guardó correctamente.')
       } else {
         await deleteUploadedAgentPresentationImage(authToken)

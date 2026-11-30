@@ -1,5 +1,6 @@
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { useDownloadImages } from "../hooks/useDownloadImages";
+import { PROPERTY_IMAGES_ALBUM } from "../hooks/useDownloadImages";
 import { generalColors } from "@/theme";
 
 export type PropertyImageDownload = ReturnType<typeof useDownloadImages>;
@@ -16,6 +17,7 @@ export function PropertyImageDownloadStatus({
     isDownloading,
     error,
     cancelDownload,
+    queuePosition,
   } = download;
   if (!progress.total && !error) return null;
   const percentage = progress.total
@@ -38,18 +40,24 @@ export function PropertyImageDownloadStatus({
             <View style={[styles.fill, { width: `${percentage}%` }]} />
           </View>
           <Text style={styles.text} accessibilityLiveRegion="polite">
-            {progress.status === "selecting"
-              ? "Seleccionando destino… "
-              : progress.status === "cancelling"
-                ? "Cancelando… "
-                : progress.status === "cancelled"
-                  ? "Descarga cancelada. "
-                  : isDownloading
-                    ? `Descargando ${progress.current} de ${progress.total}. `
-                    : ""}
+            {progress.status === "queued"
+              ? `En cola · turno ${queuePosition}. `
+              : progress.status === "preparing"
+                ? "Preparando descarga… "
+                : progress.status === "cancelling"
+                  ? "Cancelando… "
+                  : progress.status === "cancelled"
+                    ? "Descarga cancelada. "
+                    : isDownloading
+                      ? `Descargando ${progress.current} de ${progress.total}. `
+                      : ""}
             {progress.processed} de {progress.total} procesadas ({percentage}%).{" "}
             {progress.saved}{" "}
-            {Platform.OS === "web" ? "enviadas al navegador" : "guardadas"}
+            {Platform.OS === "web"
+              ? "enviadas al navegador"
+              : progress.destination === "album"
+                ? `guardadas en el álbum ${PROPERTY_IMAGES_ALBUM}`
+                : "guardadas en tu galería"}
             {progress.failed ? ` · ${progress.failed} fallidas` : ""}
           </Text>
         </>
@@ -65,7 +73,9 @@ export function PropertyImageDownloadStatus({
           disabled={progress.status === "cancelling"}
           onPress={cancelDownload}
         >
-          <Text style={styles.action}>Cancelar descarga</Text>
+          <Text style={styles.action}>
+            {progress.status === "queued" ? "Quitar de la cola" : "Cancelar descarga"}
+          </Text>
         </Pressable>
       )}
     </View>

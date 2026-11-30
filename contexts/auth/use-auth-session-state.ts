@@ -10,6 +10,7 @@ import {
   type BackendUser,
 } from '@/lib/services/auth-session'
 import type { User } from '@/lib/types'
+import { clearProfilePhotoCache, loadProfilePhoto } from '@/lib/services/profile-photo-cache'
 
 const previewToken = (token: string | null) =>
   token ? `${token.slice(0, 12)}...${token.slice(-6)}` : 'SIN_TOKEN'
@@ -31,6 +32,19 @@ export function useAuthSessionState(): AuthSessionState {
   const [authToken, setAuthToken] = useState<string | null>(null)
   const [refreshToken, setRefreshToken] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+
+  const userId = currentUser?.id
+  useEffect(() => {
+    return () => clearProfilePhotoCache()
+  }, [userId])
+
+  useEffect(() => {
+    if (userId && authToken) {
+      void loadProfilePhoto(userId, authToken).catch(error => {
+        console.warn('No se pudo cargar la foto de perfil al iniciar la sesión:', error)
+      })
+    }
+  }, [userId, authToken])
 
   const setCurrentUser = useCallback((user: BackendUser | User | null) => {
     setCurrentUserState(normalizeAuthUser(user))
@@ -101,6 +115,7 @@ export function useAuthSessionState(): AuthSessionState {
   )
 
   const logout = useCallback(async () => {
+    clearProfilePhotoCache()
     setCurrentUserState(null)
     setAuthToken(null)
     setRefreshToken(null)

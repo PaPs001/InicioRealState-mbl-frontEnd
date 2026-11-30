@@ -37,9 +37,17 @@
       "expo-router",
       "expo-web-browser",
       [
+        "expo-media-library",
+        {
+          "photosPermission": "Permite que Inicio Real Estate acceda a tus fotos para elegir una imagen de perfil y guardar imágenes de propiedades en el álbum inicio real state.",
+          "savePhotosPermission": "Permite que Inicio Real Estate guarde las imágenes de propiedades en el álbum inicio real state.",
+          "granularPermissions": ["photo"]
+        }
+      ],
+      [
         "expo-image-picker",
         {
-          "photosPermission": "Permite que Inicio Real Estate acceda a tus fotos para elegir una imagen de perfil."
+          "photosPermission": "Permite que Inicio Real Estate acceda a tus fotos para elegir una imagen de perfil y guardar imágenes de propiedades en el álbum inicio real state."
         }
       ],
       "@react-native-community/datetimepicker",

@@ -1,11 +1,26 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as KeyChain from "react-native-keychain";
+import * as FileSystem from "expo-file-system/legacy";
 import type { BackendUserRole, User } from "@/lib/types";
 
 const AUTH_USER_STORAGE_KEY = "authUser";
 const AUTH_TOKEN_STORAGE_KEY = "authToken";
 const AUTH_REFRESH_TOKEN_STORAGE_KEY = "authRefreshToken";
 const CURRENT_USER_ID_STORAGE_KEY = "currentUserId";
+
+function withoutProfilePhoto(user: User): User {
+  const { avatar, profilePhotoKey, ...persistedUser } = user;
+  return persistedUser;
+}
+
+async function removeLegacyProfilePhotos(): Promise<void> {
+  const directories = new Set([FileSystem.cacheDirectory, FileSystem.documentDirectory]);
+  for (const directory of directories) {
+    if (directory) {
+      await FileSystem.deleteAsync(`${directory}profile-photos/`, { idempotent: true });
+    }
+  }
+}
 
 export type BackendUser = Partial<User> & {
   _id?: string;
@@ -147,7 +162,7 @@ export async function persistAuthSession(
     await KeyChain.setGenericPassword("auth", user.id, {
       service: CURRENT_USER_ID_STORAGE_KEY,
     });
-    await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(user));
+    await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(withoutProfilePhoto(user)));
   } else {
     await KeyChain.resetGenericPassword({
       service: CURRENT_USER_ID_STORAGE_KEY,
@@ -177,6 +192,9 @@ export async function persistAuthSession(
 }
 
 export async function loadPersistedAuthSession(): Promise<PersistedAuthSession> {
+  await removeLegacyProfilePhotos().catch(error => {
+    console.warn('No se pudo limpiar la caché anterior de fotos de perfil:', error);
+  });
   const [storedUser, tokenCredentials, refreshCredentials] = await Promise.all([
     AsyncStorage.getItem(AUTH_USER_STORAGE_KEY),
     KeyChain.getGenericPassword({
@@ -190,7 +208,11 @@ export async function loadPersistedAuthSession(): Promise<PersistedAuthSession> 
   let user: User | null = null;
   if (storedUser) {
     try {
-      user = JSON.parse(storedUser) as User;
+      const parsedUser = JSON.parse(storedUser) as User;
+      user = withoutProfilePhoto(parsedUser);
+      if ('avatar' in parsedUser || 'profilePhotoKey' in parsedUser) {
+        await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(user));
+      }
     } catch {
       user = null;
     }

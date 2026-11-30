@@ -28,6 +28,7 @@ type AppModalProps = {
   visible: boolean;
   children: ReactNode;
   onClose: () => void;
+  onDismiss?: ModalProps["onDismiss"];
 
   title?: string;
   subtitle?: string;
@@ -64,6 +65,7 @@ export function AppModal({
   visible,
   children,
   onClose,
+  onDismiss,
 
   title,
   subtitle,
@@ -228,6 +230,7 @@ export function AppModal({
       animationType={animationType}
       statusBarTranslucent={statusBarTranslucent}
       onRequestClose={handleClose}
+      onDismiss={onDismiss}
     >
       <View style={[styles.overlay, positionStyle]}>
         <Pressable

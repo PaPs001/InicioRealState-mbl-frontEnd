@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { memo, useEffect, useRef, useState } from "react";
+import { Pressable, Text, View, type ViewToken } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
 import type { PropertyDetailRoom } from "../../types/Property/property.model";
 import { ImagePreviewModal } from "../ImagePreviewModal";
@@ -9,11 +9,16 @@ import { capitalizeFirstLetter } from "@/modules/users/main/utils/dashboard-form
 import { normalizeText } from "@/lib/utils/property-catalog";
 import { capitalizeWords } from "@/lib/utils";
 
-export function PropertyCarousel({ items }: { items: PropertyDetailRoom[] }) {
+export const PropertyCarousel = memo(function PropertyCarousel({ items, enabled = true }: { items: PropertyDetailRoom[]; enabled?: boolean }) {
   const listRef = useRef<FlatList<PropertyDetailRoom>>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const currentIndex = useRef(0);
   const [listWidth, setListWidth] = useState(0);
+  const [visibleItems, setVisibleItems] = useState<Set<number>>(new Set([0, 1]));
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 1 }).current;
+  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    setVisibleItems(new Set(viewableItems.flatMap(item => item.index === null ? [] : [item.index])));
+  }).current;
   const LIST_PADDING = 10;
   const GAP = 12;
   const cardWidth = Math.max(0, (listWidth - LIST_PADDING * 2 - GAP) / 2);
@@ -28,7 +33,7 @@ export function PropertyCarousel({ items }: { items: PropertyDetailRoom[] }) {
   }, [step, lastIndex]);
 
   useEffect(() => {
-    if (cardWidth <= 0 || lastIndex === 0 || selectedIndex !== null) return;
+    if (!enabled || cardWidth <= 0 || lastIndex === 0 || selectedIndex !== null) return;
 
     const interval = setInterval(() => {
       const nextIndex =
@@ -43,7 +48,7 @@ export function PropertyCarousel({ items }: { items: PropertyDetailRoom[] }) {
     }, 7000);
 
     return () => clearInterval(interval);
-  }, [cardWidth, lastIndex, step, selectedIndex]);
+  }, [enabled, cardWidth, lastIndex, step, selectedIndex]);
 
   return (
     <View
@@ -54,7 +59,12 @@ export function PropertyCarousel({ items }: { items: PropertyDetailRoom[] }) {
         <FlatList
           ref={listRef}
           data={items}
-          extraData={cardWidth}
+          extraData={{ cardWidth, enabled, visibleItems }}
+          initialNumToRender={2}
+          maxToRenderPerBatch={2}
+          windowSize={3}
+          viewabilityConfig={viewabilityConfig}
+          onViewableItemsChanged={onViewableItemsChanged}
           horizontal
           snapToInterval={step}
           snapToAlignment="start"
@@ -80,7 +90,7 @@ export function PropertyCarousel({ items }: { items: PropertyDetailRoom[] }) {
             >
               <PropertyImage
                 uri={item.image}
-                enabled
+                enabled={enabled && visibleItems.has(index)}
                 style={styles.roomImage}
               />
               <View style={styles.roomTextContainer}>
@@ -101,5 +111,5 @@ export function PropertyCarousel({ items }: { items: PropertyDetailRoom[] }) {
       )}
     </View>
   );
-}
+});
 
