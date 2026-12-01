@@ -1,20 +1,24 @@
 import { Pressable, Text, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLeadsPrincipalScreen } from "../hooks/useLeadsPrincipalScreen";
+import { useLeadDetail } from "../hooks/useLeadDetail";
+import { getParamValue } from "../utils/leads-principal-utils";
 import { LeadDetailScreen } from "./leadsDetailsScreen";
 import { useLeadTrackingRoutes } from "../hooks/useLeadTrackingRoutes";
 import { LoadingOverlay } from "@/components/LoadingOverlay";
 
 export default function LeadDetailRouteScreen() {
   const routes = useLeadTrackingRoutes();
-  const flow = useLeadsPrincipalScreen({ mode: routes.mode, trackingFlow: true });
+  const params = useLocalSearchParams<{ selectedLeadId?: string | string[]; status?: string | string[]; origin?: string | string[]; operation?: string | string[] }>();
+  const leadId = getParamValue(params.selectedLeadId);
+  const status = getParamValue(params.status) || undefined;
+  const flow = useLeadDetail(leadId, status);
   const goBack = () =>
     router.canGoBack()
       ? router.back()
       : router.replace(routes.index as never);
-  const lead = flow.selectedLead;
-  if (!lead && flow.isLoadingLeads) {
+  const lead = flow.lead;
+  if (!lead && flow.isLoading) {
     return <LoadingOverlay visible message="Cargando información del lead..." />;
   }
   return (
@@ -24,16 +28,26 @@ export default function LeadDetailRouteScreen() {
     >
       {lead ? (
         <LeadDetailScreen
-          lead={lead.rawLead}
+          lead={lead}
           mode={routes.mode}
           canManageLead
-          onApplyNextAction={flow.applyLeadNextAction}
+          onApplyNextAction={flow.applyNextAction}
           onBack={goBack}
-          onViewFollowUps={() => flow.openLeadFollowUps(lead)}
-          followings={flow.selectedLeadFollowings}
-          followingsError={flow.selectedLeadFollowingsError}
-          isLoadingFollowings={flow.isLoadingSelectedLeadFollowings}
-          onReloadFollowings={flow.loadSelectedLeadFollowings}
+          onViewFollowUps={() => router.push({
+            pathname: routes.followups,
+            params: {
+              leadId: lead.id,
+              selectedLeadId: lead.id,
+              leadName: lead.name,
+              status,
+              origin: getParamValue(params.origin),
+              operation: getParamValue(params.operation),
+            },
+          })}
+          followings={flow.followings}
+          followingsError={flow.followingsError}
+          isLoadingFollowings={flow.isLoadingFollowings}
+          onReloadFollowings={flow.reloadFollowings}
         />
       ) : (
         <View
@@ -44,8 +58,8 @@ export default function LeadDetailRouteScreen() {
             gap: 16,
           }}
         >
-              <Text>{flow.errorMessage || "No se encontró el lead."}</Text>
-              <Pressable onPress={() => void flow.loadLeads()}>
+              <Text>{flow.error || "No se encontró el lead."}</Text>
+              <Pressable onPress={() => void flow.reloadLead()}>
                 <Text>Reintentar</Text>
               </Pressable>
           <Pressable onPress={goBack}>

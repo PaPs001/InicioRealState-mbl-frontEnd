@@ -1,0 +1,202 @@
+import type { PropertyLead } from "@/lib/types";
+import type { LeadPage, LeadPageFilters } from "@/lib/api/endpoints/leads";
+import type { MetricData } from "../types/leads.model";
+
+type Query = Omit<LeadPageFilters, "cursor"> & {
+  token: string | null;
+  metricsAgentName: string;
+  loadLeads: boolean;
+};
+type Snapshot = {
+  leads: PropertyLead[];
+  nextCursor: string | null;
+  haveOtherPage: boolean;
+  limit: number;
+  isLoading: boolean;
+  isLoadingMore: boolean;
+  error: string | null;
+  loadMoreError: string | null;
+  metrics: MetricData | null;
+  isMetricsLoading: boolean;
+  metricsError: string | null;
+};
+type Services = {
+  getLeadPage: (
+    filters: LeadPageFilters,
+    token: string,
+    signal?: AbortSignal,
+  ) => Promise<LeadPage>;
+  getLeadsMetrics: (
+    token: string,
+    agentName: string,
+    signal?: AbortSignal,
+  ) => Promise<MetricData>;
+};
+const emptyList = {
+  leads: [] as PropertyLead[],
+  nextCursor: null,
+  haveOtherPage: false,
+  limit: 0,
+  isLoading: false,
+  isLoadingMore: false,
+  error: null,
+  loadMoreError: null,
+};
+
+export class LeadTrackingStore {
+  private snapshot: Snapshot = {
+    ...emptyList,
+    metrics: null,
+    isMetricsLoading: false,
+    metricsError: null,
+  };
+  private listeners = new Set<() => void>();
+  private query: Query | null = null;
+  private listController?: AbortController;
+  private metricsController?: AbortController;
+
+  constructor(private readonly services: Services) {}
+
+  getSnapshot = () => this.snapshot;
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+  private update(patch: Partial<Snapshot>) {
+    this.snapshot = { ...this.snapshot, ...patch };
+    this.listeners.forEach((listener) => listener());
+  }
+
+  start(query: Query) {
+    this.stop();
+    this.query = query;
+    void this.reload();
+  }
+
+  stop = () => {
+    this.query = null;
+    this.listController?.abort();
+    this.metricsController?.abort();
+  };
+
+  reload = async () => {
+    await Promise.all([this.reloadLeads(), this.reloadMetrics()]);
+  };
+
+  private reloadLeads = async () => {
+    this.listController?.abort();
+    const controller = new AbortController();
+    this.listController = controller;
+    const query = this.query;
+    this.update({
+      ...emptyList,
+      isLoading: !!query?.loadLeads && !!query.token,
+    });
+    if (!query?.loadLeads || !query.token) return;
+    try {
+      const { status, token } = query;
+      const page = await this.services.getLeadPage(
+        { status },
+        token,
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      this.update({
+        ...page,
+        leads: this.mergeLeads([], page.leads),
+        isLoading: false,
+      });
+    } catch {
+      if (!controller.signal.aborted)
+        this.update({
+          isLoading: false,
+          error: "No se pudieron cargar los leads. Intenta nuevamente.",
+        });
+    }
+  };
+
+  loadMore = async () => {
+    const query = this.query;
+    const { nextCursor, haveOtherPage, isLoading, isLoadingMore } =
+      this.snapshot;
+    if (
+      !query?.loadLeads ||
+      !query.token ||
+      !haveOtherPage ||
+      !nextCursor ||
+      isLoading ||
+      isLoadingMore
+    )
+      return;
+    const controller = new AbortController();
+    this.listController = controller;
+    this.update({ isLoadingMore: true, loadMoreError: null });
+    try {
+      const { status, token } = query;
+      const page = await this.services.getLeadPage(
+        { status, cursor: nextCursor },
+        token,
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      if (page.haveOtherPage && page.nextCursor === nextCursor) {
+        throw new Error("El cursor no avanzó.");
+      }
+      this.update({
+        ...page,
+        leads: this.mergeLeads(this.snapshot.leads, page.leads),
+        isLoadingMore: false,
+      });
+    } catch {
+      if (!controller.signal.aborted)
+        this.update({
+          isLoadingMore: false,
+          loadMoreError:
+            "No se pudo cargar la siguiente página. Intenta nuevamente.",
+        });
+    }
+  };
+
+  private mergeLeads(current: PropertyLead[], incoming: PropertyLead[]) {
+    const records = new Map(current.map((lead) => [lead.id, lead]));
+    incoming.forEach((lead) => records.set(lead.id, lead));
+    return [...records.values()];
+  }
+
+  private reloadMetrics = async () => {
+    this.metricsController?.abort();
+    const controller = new AbortController();
+    this.metricsController = controller;
+    const query = this.query;
+    this.update({
+      metrics: null,
+      metricsError: null,
+      isMetricsLoading: !!query?.token,
+    });
+    if (!query?.token) return;
+    if (!query.metricsAgentName) {
+      this.update({
+        isMetricsLoading: false,
+        metricsError: "No se identificó al agente para consultar sus métricas.",
+      });
+      return;
+    }
+    try {
+      const metrics = await this.services.getLeadsMetrics(
+        query.token,
+        query.metricsAgentName,
+        controller.signal,
+      );
+      if (!controller.signal.aborted)
+        this.update({ metrics, isMetricsLoading: false });
+    } catch {
+      if (!controller.signal.aborted)
+        this.update({
+          isMetricsLoading: false,
+          metricsError: "No se pudieron obtener las métricas.",
+        });
+    }
+  };
+}

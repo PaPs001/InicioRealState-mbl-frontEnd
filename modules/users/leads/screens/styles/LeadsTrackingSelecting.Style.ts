@@ -84,8 +84,8 @@ export const styles = StyleSheet.create({
   },
   cardsContainer: {
     paddingBottom: 90,
-    gap: 10,
-    marginTop: 10,
+    paddingHorizontal: 20,
+    paddingTop: 10,
   },
 
 

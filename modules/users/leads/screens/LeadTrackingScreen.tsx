@@ -16,12 +16,12 @@ import {
   clasificationLeads,
 } from "../constants/lead-tracking-layout";
 import { router } from "expo-router";
-import { useCallback, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PropertyLead } from "@/lib/types";
 import { getLeadPropertyLabel } from "../utils/leads-principal-utils";
 import { LeadCard } from "../components/leadsTracking/leadcard";
 import { LeadActionsModal } from "../components/leadsTracking/LeadActionsModal";
-import { useLeadTrackingRecords } from "../hooks/useLeadTrackingRecords";
+import { useLeadTracking } from "../hooks/useLeadTracking";
 import { useLeadTrackingRoutes } from "../hooks/useLeadTrackingRoutes";
 import {
   buildLeadTrackingGroups,
@@ -32,26 +32,19 @@ import { FilterChip } from "@/components/FilterChip";
 import { Plus } from "lucide-react-native";
 import { LeadCreateModal } from "../components/LeadPrincipalScreen/LeadCreateModal";
 import { useCreateLead } from "../hooks/useCreateLead";
-import { useMetrics } from "../hooks/useMetrics";
-import { useSessionDomain } from "@/contexts/auth/use-session-domain";
 import { isLeadStatus } from "../constants/lead-tracking-statuses";
+import { LeadListLoadingFooter } from "../components/LeadListLoadingFooter";
 
 export const LeadTrackingScreen = () => {
-  const { currentUser } = useSessionDomain();
-  const {
-    metrics,
-    isLoading: isMetricsLoading,
-    error: metricsError,
-    reload: reloadMetrics,
-  } = useMetrics(currentUser?.agentLeadNotion?.name?.trim() || currentUser?.name || "");
   const routes = useLeadTrackingRoutes();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [actionLead, setActionLead] = useState<PropertyLead | null>(null);
-  const { leads: records, isLoading, error, reload: reloadRecords } = useLeadTrackingRecords();
-  const reload = useCallback(async () => {
-    await Promise.all([reloadRecords(), reloadMetrics()]);
-  }, [reloadRecords, reloadMetrics]);
+  const isSearching = Boolean(searchQuery.trim());
+  const {
+    leads: records, isLoading, error, reload, metrics, isMetricsLoading, metricsError,
+    haveOtherPage, isLoadingMore, loadMore, loadMoreError,
+  } = useLeadTracking({ loadLeads: isSearching });
   const {
     createLeadError,
     createLeadForm,
@@ -62,7 +55,6 @@ export const LeadTrackingScreen = () => {
     updateCreateLeadField,
     submitCreateLead,
   } = useCreateLead({ mode: routes.mode, onCreated: reload });
-  const isSearching = Boolean(searchQuery.trim());
   
   const [operationFilter, setOperationFilter] = useState<"all" | "rent" | "sale">("all")
   
@@ -70,6 +62,19 @@ export const LeadTrackingScreen = () => {
     return operationFilter === "all" || lead.operation === operationFilter
   })
   const searchResults = searchTrackingLeadsByName(filteredRecords, searchQuery);
+  const scrollMetrics = useRef({ height: 0, contentHeight: 0, offset: 0 });
+  const loadNextPageIfNeeded = () => {
+    const { height, contentHeight, offset } = scrollMetrics.current;
+    if (isSearching && height > 0 && contentHeight - offset - height <= height * 0.4
+      && !isLoading && !isLoadingMore && !error && !loadMoreError && haveOtherPage) {
+      void loadMore();
+    }
+  };
+  useEffect(() => {
+    if (isSearching && !searchResults.length && haveOtherPage && !isLoading && !isLoadingMore && !error && !loadMoreError) {
+      void loadMore();
+    }
+  }, [isSearching, searchResults.length, records.length, haveOtherPage, isLoading, isLoadingMore, error, loadMoreError, loadMore]);
 
   const groups = buildLeadTrackingGroups(metrics);
   const countsUnavailable = isMetricsLoading || !!metricsError || !metrics;
@@ -87,6 +92,23 @@ export const LeadTrackingScreen = () => {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
+        onLayout={({ nativeEvent }) => {
+          scrollMetrics.current.height = nativeEvent.layout.height;
+          loadNextPageIfNeeded();
+        }}
+        onContentSizeChange={(_width, height) => {
+          scrollMetrics.current.contentHeight = height;
+          loadNextPageIfNeeded();
+        }}
+        onScroll={({ nativeEvent }) => {
+          scrollMetrics.current = {
+            height: nativeEvent.layoutMeasurement.height,
+            contentHeight: nativeEvent.contentSize.height,
+            offset: nativeEvent.contentOffset.y,
+          };
+          loadNextPageIfNeeded();
+        }}
+        scrollEventThrottle={100}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.container}
         refreshControl={
@@ -132,7 +154,7 @@ export const LeadTrackingScreen = () => {
             style={styles.searchInput}
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Buscar leads por nombre..."
+            placeholder="Buscar entre los leads cargados..."
             placeholderTextColor="#767676"
             accessibilityLabel="Nombre del lead"
             autoFocus
@@ -144,7 +166,7 @@ export const LeadTrackingScreen = () => {
         {isSearching ? (
           <View style={styles.searchResults}>
             {isLoading ? (
-              <Text>Cargando leads...</Text>
+              <LeadListLoadingFooter loading hasLeads={records.length > 0} onRetry={() => void reload()} />
             ) : error ? (
               <Pressable onPress={reload}>
                 <Text>{error} Reintentar</Text>
@@ -152,10 +174,10 @@ export const LeadTrackingScreen = () => {
             ) : (
               <>
                 <Text accessibilityLiveRegion="polite">
-                  {searchResults.length} leads encontrados
+                  {searchResults.length} coincidencias entre {records.length} leads cargados
                 </Text>
                 {searchResults.length === 0 && (
-                  <Text>No hay leads que coincidan con este nombre.</Text>
+                  <Text>No hay coincidencias entre los leads cargados.</Text>
                 )}
                 {searchResults.map((lead) => (
                   <LeadCard
@@ -180,13 +202,22 @@ export const LeadTrackingScreen = () => {
                     }
                   />
                 ))}
+                <LeadListLoadingFooter
+                  loading={isLoadingMore}
+                  hasLeads={records.length > 0}
+                  error={loadMoreError}
+                  onRetry={() => void loadMore()}
+                />
               </>
             )}
           </View>
         ) : (
           <>
             <View style={styles.cardsTrackingContainer}>
-              <View
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Ver leads en perfilamiento"
+                onPress={() => openStatus("EN PERFILAMIENTO")}
                 style={[
                   styles.cardContainer,
                   {
@@ -231,8 +262,13 @@ export const LeadTrackingScreen = () => {
                     En perfilamiento
                   </Text>
                 </View>
-              </View>
-              <View style={[styles.cardContainer]}>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Ver leads nuevos"
+                onPress={() => openStatus("LEAD NUEVO")}
+                style={[styles.cardContainer]}
+              >
                 <View
                   style={[
                     styles.iconCard,
@@ -266,10 +302,10 @@ export const LeadTrackingScreen = () => {
                   </Text>
                   <Text style={styles.subtitleCardText}>Por Contactar hoy</Text>
                 </View>
-              </View>
+              </Pressable>
             </View>
             {metricsError && (
-              <Pressable onPress={reloadMetrics}>
+              <Pressable onPress={reload}>
                 <Text>{metricsError} Reintentar</Text>
               </Pressable>
             )}

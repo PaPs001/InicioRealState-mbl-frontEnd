@@ -57,6 +57,8 @@ type AppointmentCreateModalProps = {
   propertiesError?: string | null;
   isCreatingAppointment: boolean;
   isLeadsLoading: boolean;
+  leadsError?: string | null;
+  onReloadLeads?: () => void;
   onClose: () => void;
   onCreateAppointment: () => void;
   onOmitDuplicateAndCreate: () => void;
@@ -103,6 +105,8 @@ export function AppointmentCreateModal({
   propertiesError,
   isCreatingAppointment,
   isLeadsLoading,
+  leadsError,
+  onReloadLeads,
   onClose,
   onCreateAppointment,
   onOmitDuplicateAndCreate,
@@ -324,6 +328,10 @@ export function AppointmentCreateModal({
         >
           {isLeadsLoading ? (
             <Text style={styles.calendarSettingsEmpty}>Cargando leads...</Text>
+          ) : leadsError ? (
+            <Pressable accessibilityRole="button" onPress={onReloadLeads}>
+              <Text accessibilityRole="alert" style={styles.calendarSettingsEmpty}>{leadsError} Reintentar</Text>
+            </Pressable>
           ) : appointmentLeadOptions.length === 0 ? (
             <Text style={styles.calendarSettingsEmpty}>
               No hay leads activos disponibles.

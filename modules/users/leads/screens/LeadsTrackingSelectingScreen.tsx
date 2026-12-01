@@ -14,29 +14,28 @@ import { logos, icons } from "@/assets";
 import { LeadCard } from "../components/leadsTracking/leadcard";
 import { LeadActionsModal } from "../components/leadsTracking/LeadActionsModal";
 import type { PropertyLead } from "@/lib/types";
+import { FlashList, type FlashListRef } from "@shopify/flash-list";
+import { LeadListLoadingFooter } from "../components/LeadListLoadingFooter";
 
 import { useEffect, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { getLeadPropertyLabel } from "../utils/leads-principal-utils";
-import { useLeadTrackingRecords } from "../hooks/useLeadTrackingRecords";
+import { useLeadTracking } from "../hooks/useLeadTracking";
 import { useLeadTrackingRoutes } from "../hooks/useLeadTrackingRoutes";
-import {
-  filterTrackingLeads,
-  searchTrackingLeadsByName,
-} from "../utils/lead-tracking";
-import { LEAD_ORIGINS } from "../constants/lead-origins";
+import { searchTrackingLeadsByName } from "../utils/lead-tracking";
+import { LEAD_ORIGINS, getLeadOrigin } from "../constants/lead-origins";
 import { leadTrackingStatusCards } from "../constants/lead-tracking-layout";
-import { isLeadStatus } from "../constants/lead-tracking-statuses";
-
-const LEADS_PER_PAGE = 12;
+import {
+  isLeadStatus,
+  resolveLeadTrackingStatus,
+} from "../constants/lead-tracking-statuses";
 
 export const LeadsTrackingSelectingScreen = () => {
   const routes = useLeadTrackingRoutes();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [page, setPage] = useState(1);
   const [actionLead, setActionLead] = useState<PropertyLead | null>(null);
-  const listRef = useRef<ScrollView>(null);
+  const listRef = useRef<FlashListRef<PropertyLead>>(null);
   const searchExpansion = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const animation = Animated.timing(searchExpansion, {
@@ -55,12 +54,24 @@ export const LeadsTrackingSelectingScreen = () => {
   const status =
     (Array.isArray(params.status) ? params.status[0] : params.status) ||
     "LEAD NUEVO🥳";
-  const { leads, isLoading, error, reload } = useLeadTrackingRecords();
   const originParam = Array.isArray(params.origin)
     ? params.origin[0]
     : params.origin;
   const [origin, setOrigin] = useState<string | undefined>(originParam);
   useEffect(() => setOrigin(originParam), [status, originParam]);
+  const {
+    leads,
+    isLoading,
+    error,
+    reload,
+    loadMore,
+    haveOtherPage,
+    isLoadingMore,
+    loadMoreError,
+    metrics,
+    isMetricsLoading,
+    metricsError,
+  } = useLeadTracking({ status });
 
   const operation =
     (Array.isArray(params.operation)
@@ -68,52 +79,53 @@ export const LeadsTrackingSelectingScreen = () => {
       : params.operation) || "all";
 
   const operationRecords = leads.filter(
-    (lead) => operation === "all" || lead.operation === operation,
+    (lead) =>
+      (operation === "all" || lead.operation === operation) &&
+      (!origin ||
+        getLeadOrigin(lead.source) === origin ||
+        lead.source === origin),
   );
-  const matchingLeads = filterTrackingLeads(operationRecords, status);
-  const visibleLeads = searchTrackingLeadsByName(
-    filterTrackingLeads(matchingLeads, status, origin),
-    searchQuery,
-  );
-  const totalPages = Math.max(
-    1,
-    Math.ceil(visibleLeads.length / LEADS_PER_PAGE),
-  );
-  const currentPage = Math.min(page, totalPages);
-  const pageLeads = visibleLeads.slice(
-    (currentPage - 1) * LEADS_PER_PAGE,
-    currentPage * LEADS_PER_PAGE,
-  );
-  useEffect(() => setPage(1), [status, origin, searchQuery, operation]);
-  useEffect(
-    () => setPage((previous) => Math.min(previous, totalPages)),
-    [totalPages],
-  );
+  const visibleLeads = searchTrackingLeadsByName(operationRecords, searchQuery);
   useEffect(() => {
-    listRef.current?.scrollTo({ y: 0, animated: false });
-  }, [currentPage, status, origin, searchQuery, operation]);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    setActionLead(null);
+  }, [status, origin, searchQuery, operation]);
+  useEffect(() => {
+    // Local filters can hide a whole page; continue until a match or the final page.
+    if (
+      !visibleLeads.length &&
+      haveOtherPage &&
+      !isLoading &&
+      !isLoadingMore &&
+      !error &&
+      !loadMoreError
+    ) {
+      void loadMore();
+    }
+  }, [
+    visibleLeads.length,
+    leads.length,
+    haveOtherPage,
+    isLoading,
+    isLoadingMore,
+    error,
+    loadMoreError,
+    loadMore,
+  ]);
   const card = leadTrackingStatusCards.find((card) =>
     isLeadStatus(card.title, status),
   );
   const title =
     status === "unclassified" ? "Sin clasificar" : card?.title || status;
-  const filters = [
-    { value: undefined, count: matchingLeads.length },
-    ...LEAD_ORIGINS.map((value) => ({
-      value,
-      count: filterTrackingLeads(matchingLeads, status, value).length,
-    })).filter((filter) => filter.count > 0),
-  ];
-  useEffect(() => {
-    if (
-      !isLoading &&
-      !error &&
-      origin &&
-      !filters.some((filter) => filter.value === origin)
-    ) {
-      setOrigin(undefined);
-    }
-  }, [isLoading, error, origin, matchingLeads]);
+  const resolvedStatus = resolveLeadTrackingStatus(status);
+  const categoryCount =
+    status === "unclassified"
+      ? metrics?.unclassifiedCount
+      : resolvedStatus
+        ? metrics?.countsByStatus[resolvedStatus]
+        : undefined;
+  const filters: Array<string | undefined> = [undefined, ...LEAD_ORIGINS];
+  if (origin && !filters.includes(origin)) filters.push(origin);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -153,9 +165,6 @@ export const LeadsTrackingSelectingScreen = () => {
             >
               <icons.Searcher height={17} width={17} />
             </Pressable>
-            {/*<Pressable style={[styles.headerButton]}>
-              <icons.Filter width={20} height={20}/>
-            </Pressable>*/}
           </View>
         </View>
         <Animated.View
@@ -173,7 +182,7 @@ export const LeadsTrackingSelectingScreen = () => {
               style={styles.searchInput}
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder="Buscar por nombre…"
+              placeholder="Buscar entre los leads cargados…"
               placeholderTextColor="#767676"
               accessibilityLabel="Nombre del lead"
               autoFocus
@@ -186,24 +195,23 @@ export const LeadsTrackingSelectingScreen = () => {
         <View style={styles.headerContainer}>
           <View style={styles.headerTitlesContainer}>
             <Text numberOfLines={2} style={styles.titleHeader}>
-              {title} ({isLoading || error ? "\u2014" : matchingLeads.length})
+              {title} (
+              {isMetricsLoading || metricsError
+                ? "\u2014"
+                : (categoryCount ?? "\u2014")}
+              )
             </Text>
             <Text style={styles.subtitleHeader} numberOfLines={2}>
               {card?.subtitle || "Leads pendientes de clasificar por estado"}
             </Text>
           </View>
-          {/*<Pressable style={styles.iaHelperButton}>
-            <Text style={styles.iaHelperText} adjustsFontSizeToFit>
-              Asistente IA
-            </Text>
-          </Pressable>*/}
         </View>
         <ScrollView
           contentContainerStyle={styles.filtersCarrouselContainer}
           showsHorizontalScrollIndicator={false}
           horizontal
         >
-          {filters.map(({ value, count }) => (
+          {filters.map((value) => (
             <Pressable
               key={value || "Todos"}
               onPress={() => setOrigin(value)}
@@ -214,104 +222,67 @@ export const LeadsTrackingSelectingScreen = () => {
                 origin === value && { backgroundColor: "#DDF0E2" },
               ]}
             >
-              <Text style={styles.filterText}>
-                {value || "Todos"} ({isLoading || error ? "\u2014" : count})
-              </Text>
+              <Text style={styles.filterText}>{value || "Todos"}</Text>
             </Pressable>
           ))}
         </ScrollView>
       </View>
-      <ScrollView
+      <FlashList
         ref={listRef}
+        data={isLoading || error ? [] : visibleLeads}
+        keyExtractor={(lead) => lead.id}
+        onEndReached={() => {
+          if (!error && !loadMoreError) void loadMore();
+        }}
+        onEndReachedThreshold={0.4}
+        drawDistance={500}
+        showsVerticalScrollIndicator={false}
         style={styles.leadsList}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.container, styles.cardsContainer]}
+        contentContainerStyle={styles.cardsContainer}
+        ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
         refreshControl={
           <RefreshControl refreshing={isLoading} onRefresh={reload} />
         }
-      >
-        {isLoading && <Text>Cargando leads...</Text>}
-        {error && (
-          <Pressable onPress={reload}>
-            <Text>{error} Reintentar</Text>
-          </Pressable>
-        )}
-        {!isLoading && !error && visibleLeads.length === 0 && (
-          <Text>
-            {searchQuery.trim()
-              ? "No hay leads que coincidan con este nombre."
-              : "No hay leads para este filtro."}
-          </Text>
-        )}
-        {!isLoading &&
-          !error &&
-          pageLeads.map((lead) => (
-            <LeadCard
-              key={lead.id}
-              lead={lead}
-              onOptions={() => setActionLead(lead)}
-              propertyName={
-                getLeadPropertyLabel(lead)
-              }
-              onOpen={() =>
-                router.push({
-                  pathname: routes.detail,
-                  params: {
-                    selectedLeadId: lead.id,
-                    status,
-                    ...(origin ? { origin } : {}),
-                    operation,
-                    trackingOpenedAt: String(Date.now()),
-                  },
-                })
-              }
-            />
-          ))}
-        {!isLoading && !error && totalPages > 1 && (
-          <View style={styles.paginationContainer}>
-            <Text style={styles.paginationSummary}>
-              {(currentPage - 1) * LEADS_PER_PAGE + 1}–
-              {Math.min(currentPage * LEADS_PER_PAGE, visibleLeads.length)} de{" "}
-              {visibleLeads.length} leads
+        ListEmptyComponent={
+          !isLoading && !error && !haveOtherPage ? (
+            <Text>
+              {searchQuery.trim()
+                ? "No hay coincidencias entre los leads cargados."
+                : "No hay leads para este filtro."}
             </Text>
-            <View style={styles.paginationControls}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Página anterior"
-                disabled={currentPage === 1}
-                style={[
-                  styles.pageButton,
-                  currentPage === 1 && styles.pageButtonDisabled,
-                ]}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setPage(currentPage - 1);
-                }}
-              >
-                <Text style={styles.filterText}>Anterior</Text>
-              </Pressable>
-              <Text style={styles.filterText}>
-                Página {currentPage} de {totalPages}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Página siguiente"
-                disabled={currentPage === totalPages}
-                style={[
-                  styles.pageButton,
-                  currentPage === totalPages && styles.pageButtonDisabled,
-                ]}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setPage(currentPage + 1);
-                }}
-              >
-                <Text style={styles.filterText}>Siguiente</Text>
-              </Pressable>
-            </View>
-          </View>
+          ) : null
+        }
+        renderItem={({ item: lead }) => (
+          <LeadCard
+            lead={lead}
+            onOptions={() => setActionLead(lead)}
+            propertyName={getLeadPropertyLabel(lead)}
+            onOpen={() =>
+              router.push({
+                pathname: routes.detail,
+                params: {
+                  selectedLeadId: lead.id,
+                  status,
+                  ...(origin ? { origin } : {}),
+                  operation,
+                  trackingOpenedAt: String(Date.now()),
+                },
+              })
+            }
+          />
         )}
-      </ScrollView>
+        ListFooterComponent={
+          <LeadListLoadingFooter
+            loading={isLoading || isLoadingMore}
+            hasLeads={leads.length > 0}
+            error={error || loadMoreError}
+            onRetry={() => {
+              void (error ? reload() : loadMore());
+            }}
+          />
+        }
+      />
       {actionLead ? (
         <LeadActionsModal
           key={actionLead.id}

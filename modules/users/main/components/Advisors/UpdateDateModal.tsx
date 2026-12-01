@@ -53,6 +53,8 @@ type UpdateDateModalProps = {
   onOmitDuplicateAndCreate: () => void;
   onUseDuplicateLead: (candidate: DuplicateLeadCandidate) => void;
   isLeadsLoading: boolean;
+  leadsError?: string | null;
+  onReloadLeads?: () => void;
   isPropertiesLoading: boolean;
   propertiesError?: string | null;
   onClose: () => void;
@@ -96,6 +98,8 @@ export function UpdateDateModal({
   onOmitDuplicateAndCreate,
   onUseDuplicateLead,
   isLeadsLoading,
+  leadsError,
+  onReloadLeads,
   isPropertiesLoading,
   propertiesError,
   onClose,
@@ -219,6 +223,8 @@ export function UpdateDateModal({
           emptyLabel="No hay leads disponibles."
           isLoading={isLeadsLoading}
           loadingLabel="Cargando leads..."
+          error={leadsError}
+          onRetry={onReloadLeads}
           onClear={onClearLead}
         >
           {appointmentLeadOptions.map((lead) => (
@@ -710,6 +716,8 @@ function RelationSelectionList({
   isLoading,
   loadingLabel,
   onClear,
+  error,
+  onRetry,
 }: {
   children: ReactNode;
   clearLabel: string;
@@ -717,6 +725,8 @@ function RelationSelectionList({
   isLoading: boolean;
   loadingLabel: string;
   onClear: () => void;
+  error?: string | null;
+  onRetry?: () => void;
 }) {
   const hasOptions = Array.isArray(children)
     ? children.length > 0
@@ -734,6 +744,10 @@ function RelationSelectionList({
       </Pressable>
       {isLoading ? (
         <Text style={styles.calendarEmptyText}>{loadingLabel}</Text>
+      ) : error ? (
+        <Pressable accessibilityRole="button" onPress={onRetry}>
+          <Text accessibilityRole="alert" style={styles.calendarEmptyText}>{error} Reintentar</Text>
+        </Pressable>
       ) : hasOptions ? (
         children
       ) : (

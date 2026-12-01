@@ -3,7 +3,6 @@ import { Alert } from "react-native";
 import {
   createBackendLeadV2Record,
   getBackendLeadV2Followings,
-  getBackendLeadV2Records,
 } from "@/lib/api/endpoints/leads";
 import { findLeadDuplicates } from "../utils/lead-duplicates";
 
@@ -18,7 +17,8 @@ import { useSessionDomain } from "@/contexts/auth/use-session-domain";
 import { useCalendarData } from "../../date/context/CalendarDataContext";
 import { UpdateDateModal } from "../components/Advisors/UpdateDateModal";
 
-import { useDashboardLeads } from "./userDashboardLeads";
+import { useAppointmentLeads } from "./useAppointmentLeads";
+import { getAllLeadRecords } from "@/modules/users/leads/services/lead-records";
 import { useAppointmentProperties } from "./useAppointmentProperties";
 import type { DatePropertyCard, PropertyLead } from "@/lib/types";
 import {
@@ -66,8 +66,9 @@ export function useAppointmentUpdateFlow({
   const{
     appointmentLeadOptions,
     isLeadsLoading,
-    loadLeads
-  } = useDashboardLeads({authToken})
+    leadsError,
+    loadLeads,
+  } = useAppointmentLeads({ authToken, enabled: visible })
   
   const properties = useAppointmentProperties(
     form.appointmentType ?? normalizeAppointmentType(appointment.appointmentType),
@@ -115,8 +116,8 @@ export function useAppointmentUpdateFlow({
 
   useEffect(() => {
     if (!visible) return;
-    void Promise.all([loadSettings(), loadLeads()]);
-  }, [loadLeads, loadSettings, visible]);
+    void loadSettings();
+  }, [loadSettings, visible]);
 
   const updateField = useCallback(
     (field: keyof UpdateGoogleCalendarDatePayload, value: string | null) => {
@@ -313,7 +314,7 @@ export function useAppointmentUpdateFlow({
       if (shouldCreateLead) {
         stage = "lead";
         if (!resolution?.omit) {
-          const leads = await getBackendLeadV2Records(authToken);
+          const leads = await getAllLeadRecords(authToken);
           const candidates = findLeadDuplicates(leads, newLead);
           if (candidates.length) {
             const candidatesWithFollowings = await Promise.all(candidates.map(async (candidate) => {
@@ -424,6 +425,8 @@ export function useAppointmentUpdateFlow({
       currentUserName: currentUser?.name,
       selectionScreen,
       isLeadsLoading,
+      leadsError,
+      onReloadLeads: () => void loadLeads(),
       isPropertiesLoading: properties.isCatalogLoading,
       propertiesError: properties.error,
       onClose,

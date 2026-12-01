@@ -5,12 +5,33 @@ import { generalColors } from "@/theme";
 type LoadingOverlayProps = {
   visible: boolean;
   message?: string;
+  inline?: boolean;
 };
 
 export function LoadingOverlay({
   visible,
   message = "Cargando...",
+  inline = false,
 }: LoadingOverlayProps) {
+  const content = (
+    <View
+      style={[styles.overlay, inline && styles.inlineOverlay]}
+      onStartShouldSetResponder={() => true}
+      accessibilityViewIsModal
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={message || "Cargando"}
+      accessibilityState={{ busy: true }}
+    >
+      <ActivityIndicator size="large" color={generalColors.greenTitle} />
+      {message ? (
+        <Text adjustsFontSizeToFit numberOfLines={2} style={styles.message}>
+          {message}
+        </Text>
+      ) : null}
+    </View>
+  );
+  if (inline) return visible ? content : null;
   return (
     <Modal
       visible={visible}
@@ -21,27 +42,16 @@ export function LoadingOverlay({
       navigationBarTranslucent
       onRequestClose={() => {}}
     >
-      <View
-        style={styles.overlay}
-        onStartShouldSetResponder={() => true}
-        accessibilityViewIsModal
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={message || "Cargando"}
-        accessibilityState={{ busy: true }}
-      >
-        <ActivityIndicator size="large" color={generalColors.greenTitle} />
-        {message ? (
-          <Text adjustsFontSizeToFit numberOfLines={2} style={styles.message}>
-            {message}
-          </Text>
-        ) : null}
-      </View>
+      {content}
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  inlineOverlay: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 1000,
+  },
   overlay: {
     flex: 1,
     alignItems: "center",
