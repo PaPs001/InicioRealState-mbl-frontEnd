@@ -1,10 +1,7 @@
 import useSessionDomain from "@/contexts/auth/use-session-domain";
-import {
-  createPropertyImageToSend,
-  openFileWithIntent,
-} from "@/lib/api/endpoints/pdfReports";
+import { createPropertyImageToSend } from "@/lib/api/endpoints/pdfReports";
 import { useCallback, useRef, useState } from "react";
-import { File } from "expo-file-system";
+import * as Sharing from "expo-sharing";
 import { Alert, Linking, Platform } from "react-native";
 
 export function usePropertyCatalogImage(propertyId: string | undefined) {
@@ -13,30 +10,42 @@ export function usePropertyCatalogImage(propertyId: string | undefined) {
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const imageGenerationLock = useRef<boolean>(isGeneratingImage);
 
-  const generateAndOpenImage = useCallback(async () => {
+  const generateAndShareImage = useCallback(async () => {
     if (imageGenerationLock.current === true) return;
     if (propertyId) {
       try {
         imageGenerationLock.current = true;
         setIsGeneratingImage(true);
-        const generatedImage = await createPropertyImageToSend(authToken, propertyId);
+        if (Platform.OS !== "web" && !(await Sharing.isAvailableAsync())) {
+          throw new Error(
+            "La opción de compartir archivos no está disponible en este dispositivo.",
+          );
+        }
+        const generatedImage = await createPropertyImageToSend(
+          authToken,
+          propertyId,
+        );
 
         if (!generatedImage.localUri) {
           throw new Error("No se recibio la ruta de la imagen generada.");
         }
 
-        if (Platform.OS === "android") {
-          const localImageFile = new File(generatedImage.localUri);
-          const imageContentUri = localImageFile.contentUri;
-
-          await openFileWithIntent(imageContentUri, generatedImage.contentType);
-        } else {
+        setIsGeneratingImage(false);
+        if (Platform.OS === "web") {
           await Linking.openURL(generatedImage.localUri);
+        } else {
+          await Sharing.shareAsync(generatedImage.localUri, {
+            mimeType: "image/png",
+            UTI: "public.png",
+            dialogTitle: "Compartir flyer de la propiedad",
+          });
         }
-      } catch (imageGenerationError: any) {
+      } catch (imageGenerationError) {
         Alert.alert(
-          "No se pudo descargar y abrir la imagen",
-          imageGenerationError?.message || "Revisa la conexion con el creador de la imagen.",
+          "No se pudo compartir el flyer",
+          imageGenerationError instanceof Error
+            ? imageGenerationError.message
+            : "Revisa la conexión con el generador de la imagen.",
         );
       } finally {
         imageGenerationLock.current = false;
@@ -48,6 +57,6 @@ export function usePropertyCatalogImage(propertyId: string | undefined) {
   return {
     setIsGeneratingImage,
     isGeneratingImage,
-    generateAndOpenImage,
+    generateAndShareImage,
   };
 }

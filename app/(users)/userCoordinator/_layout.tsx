@@ -83,18 +83,9 @@ export default function CoordinatorLayout() {
       >
         <Tabs.Screen name="index" options={{ title: "Inicio" }} />
         <Tabs.Screen name="date" options={{ title: "Calendario" }} />
-        <Tabs.Screen name="leads" options={{ title: "Seguimiento" }} />
         <Tabs.Screen
           name="lead-tracking"
-          options={{ title: "Seguimiento", href: null }}
-        />
-        <Tabs.Screen
-          name="leads-v2"
-          options={{ title: "Seguimiento V2", href: null }}
-        />
-        <Tabs.Screen
-          name="leads-v2/followups"
-          options={{ title: "Historial V2", href: null }}
+          options={{ title: "Seguimiento" }}
         />
         <Tabs.Screen
           name="properties-list"
@@ -103,10 +94,6 @@ export default function CoordinatorLayout() {
         <Tabs.Screen
           name="settings"
           options={{ title: "Configuración", href: null }}
-        />
-        <Tabs.Screen
-          name="usersLeads"
-          options={{ title: "Usuarios", href: null}}
         />
       </Tabs>
     </CoordinatorErrorBoundary>

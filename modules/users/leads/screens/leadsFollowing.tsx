@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { router, useLocalSearchParams, usePathname } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { styles } from "./styles/LeadsFollowingsScreen.styles";
 import {
   ArrowLeft,
@@ -48,7 +48,6 @@ import { useLeadTrackingRoutes } from "../hooks/useLeadTrackingRoutes";
 type LeadFollowUpHistoryParams = {
   leadId?: string;
   leadName?: string;
-  returnTo?: string;
 };
 
 type HistoryFilter = {
@@ -89,12 +88,10 @@ export default function LeadFollowUpScreen() {
   const trackingRoutes = useLeadTrackingRoutes();
   useHideBottomNav();
 
-  const pathname = usePathname();
   const params = useLocalSearchParams<LeadFollowUpHistoryParams>();
   const { authToken } = useSessionDomain();
   const leadId = getParamValue(params.leadId);
   const leadName = getParamValue(params.leadName) || "Lead seleccionado";
-  const returnTo = getParamValue(params.returnTo);
   const [followings, setFollowings] = useState<BackendLeadV2FollowingRecord[]>(
     [],
   );
@@ -146,19 +143,8 @@ export default function LeadFollowUpScreen() {
   }, [authToken, leadId, loadFollowings]);
 
   const goBackToLeadDetail = () => {
-    if (pathname.startsWith(`${trackingRoutes.index}/`)) {
-      if (router.canGoBack()) router.back();
-      else router.replace({ pathname: trackingRoutes.detail, params: { selectedLeadId: leadId } });
-      return;
-    }
-    const fallbackPath = pathname.startsWith("/userAdviser")
-      ? "/userAdviser/lead-tracking/detail"
-      : "/userCoordinator/leads";
-
-    router.replace({
-      pathname: (returnTo || fallbackPath) as never,
-      params: leadId ? { selectedLeadId: leadId } : undefined,
-    } as never);
+    if (router.canGoBack()) router.back();
+    else router.replace({ pathname: trackingRoutes.detail, params: { selectedLeadId: leadId } });
   };
 
   return (

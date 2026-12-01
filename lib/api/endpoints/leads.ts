@@ -6,6 +6,7 @@ import type {
 } from "@/lib/types";
 import {
   isLeadTrackingStatus,
+  normalizeLeadStatusFilter,
   resolveLeadTrackingStatus,
   UNCLASSIFIED_LEAD_STATUS,
   type LeadTrackingStatus,
@@ -385,14 +386,54 @@ export function mapBackendFollowUpToLeadFollowUp(
       : undefined,
   };
 }
-export async function getBackendLeadV2Records(
-  token?: string | null,
-): Promise<PropertyLead[]> {
-  const leads = await coreApi<BackendLead[]>("/leads-v2", {
-    token: token ?? undefined,
-  });
+export type LeadPageFilters = {
+  status?: string;
+  cursor?: string;
+};
 
-  return leads.map(mapBackendLeadToPropertyLead);
+export type LeadPage = {
+  leads: PropertyLead[];
+  nextCursor: string | null;
+  haveOtherPage: boolean;
+  limit: number;
+};
+
+export async function getLeadPage(
+  filters: LeadPageFilters,
+  token: string,
+  signal?: AbortSignal,
+): Promise<LeadPage> {
+  const params = new URLSearchParams();
+  const { cursor } = filters;
+  const status = normalizeLeadStatusFilter(filters.status);
+  Object.entries({ status, cursor }).forEach(([key, value]) => {
+    // The cursor is opaque: preserve the exact string supplied by the server.
+    if (value !== undefined && value !== "")
+      params.set(key, value);
+  });
+  const query = params.toString();
+  const response = await coreApi<{
+    leads: BackendLead[];
+    nextCursor: string | null;
+    haveOtherPage: boolean;
+    limit: number;
+  }>(`/leads-v2/leads${query ? `?${query}` : ""}`, {
+    method: "GET",
+    token,
+    signal,
+  });
+  if (!Array.isArray(response.leads))
+    throw new Error("El servicio no devolvió una lista de leads válida.");
+  if (response.haveOtherPage && !response.nextCursor) {
+    throw new Error(
+      "El servicio indicó otra página de leads sin devolver un cursor.",
+    );
+  }
+  return {
+    ...response,
+    nextCursor: response.nextCursor || null,
+    leads: response.leads.map(mapBackendLeadToPropertyLead),
+  };
 }
 
 export async function createBackendLeadV2Record(
@@ -489,11 +530,13 @@ export async function setBackendLeadV2NextAction(
 export async function getBackendLeadV2Followings(
   leadId: string,
   token?: string | null,
+  signal?: AbortSignal,
 ): Promise<BackendLeadV2FollowingRecord[]> {
   const followings = await coreApi<BackendLeadV2Following[]>(
     `/leads-v2/${leadId}/followings`,
     {
       token: token ?? undefined,
+      signal,
     },
   );
 
@@ -566,6 +609,7 @@ export async function createBackendLeadV2Following(
 export async function getLeadsMetrics(
   token: string,
   agentName: string,
+  signal?: AbortSignal,
 ): Promise<MetricData> {
   const params = new URLSearchParams();
   params.set("agentName", agentName);
@@ -573,6 +617,7 @@ export async function getLeadsMetrics(
     `/leads-v2/metrics?${params.toString()}`,
     {
       token,
+      signal,
     },
   );
   return mapMetrics(response);

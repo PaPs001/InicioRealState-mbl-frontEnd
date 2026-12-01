@@ -25,7 +25,11 @@ import { PropertyCarousel } from "../components/selectedProperties/PropertyCarou
 import { PriceCard } from "../components/PriceCard";
 import { styles } from "./styles/selectedProperty.styles";
 import { useSelectedProperty } from "../hooks/useSelectedProperty";
-import { useDownloadImages, PropertyImageDownloadStatus, DownloadAllImagesModal } from "@/modules/downloads";
+import {
+  useDownloadImages,
+  PropertyImageDownloadStatus,
+  DownloadAllImagesModal,
+} from "@/modules/downloads";
 import { generalColors, textColor } from "@/theme";
 import { AppModal } from "@/components/AppModal";
 import { usePropertyCatalogImage } from "../hooks/useFileProperties";
@@ -39,7 +43,8 @@ export const PropertiesList = () => {
 
   const [isAppointmentVisible, setIsAppointmentVisible] = useState(false);
   const [imageViewport] = useState(() => new ImageViewport());
-  const [downloadConfirmationPropertyId, setDownloadConfirmationPropertyId] = useState<string | null>(null);
+  const [downloadConfirmationPropertyId, setDownloadConfirmationPropertyId] =
+    useState<string | null>(null);
 
   const propertyId = Array.isArray(params.propertyId)
     ? params.propertyId[0]
@@ -47,7 +52,7 @@ export const PropertiesList = () => {
 
   const imageDownload = useDownloadImages(propertyId);
 
-  const { generateAndOpenImage, isGeneratingImage } =
+  const { generateAndShareImage, isGeneratingImage } =
     usePropertyCatalogImage(propertyId);
 
   const { property, isLoading, error, errorCode, isRefreshing, refresh } =
@@ -227,14 +232,18 @@ export const PropertiesList = () => {
         <ImagesRoulette
           onBack={() => router.back()}
           onDownload={() => {
-            if (propertyId && downloadableImages.length && !imageDownload.isDownloading) {
+            if (
+              propertyId &&
+              downloadableImages.length &&
+              !imageDownload.isDownloading
+            ) {
               setDownloadConfirmationPropertyId(propertyId);
             }
           }}
           downloadDisabled={!propertyId || !downloadableImages.length}
           isDownloading={imageDownload.isDownloading}
           onFavorite={() => {}}
-          onShare={() => generateAndOpenImage()}
+          onShare={() => void generateAndShareImage()}
           onOpenGallery={() => {
             if (property.images.length > 1) setSeeGalleryImages(true);
           }}
@@ -242,9 +251,7 @@ export const PropertiesList = () => {
           status={property.statusProperty}
         />
         <View style={styles.container}>
-          <PropertyImageDownloadStatus
-            download={imageDownload}
-          />
+          <PropertyImageDownloadStatus download={imageDownload} />
           <View style={styles.operationContainer}>
             <View style={styles.operationIcon}>
               <OperationLogo width={45} height={45} />
@@ -617,36 +624,67 @@ export const PropertiesList = () => {
         />
       )}
       <DownloadAllImagesModal
-        visible={Boolean(propertyId && downloadConfirmationPropertyId === propertyId)}
+        visible={Boolean(
+          propertyId && downloadConfirmationPropertyId === propertyId,
+        )}
         total={downloadableImages.length}
-        disabled={!propertyId || !downloadableImages.length || imageDownload.isDownloading}
+        disabled={
+          !propertyId ||
+          !downloadableImages.length ||
+          imageDownload.isDownloading
+        }
         onClose={() => setDownloadConfirmationPropertyId(null)}
         onConfirm={() => {
-          if (propertyId && downloadableImages.length && !imageDownload.isDownloading) {
+          if (
+            propertyId &&
+            downloadableImages.length &&
+            !imageDownload.isDownloading
+          ) {
             void imageDownload.downloadAllImages(downloadableImages);
           }
         }}
       />
-      <LoadingOverlay visible={isGeneratingImage} />
+      <LoadingOverlay
+        visible={isGeneratingImage}
+        message="Generando flyer..."
+        inline
+      />
     </View>
   );
 };
 
-function PropertyCarouselSection({ title, items, viewport }: {
+function PropertyCarouselSection({
+  title,
+  items,
+  viewport,
+}: {
   title: string;
   items: PropertyDetailRoom[];
   viewport: ImageViewport;
 }) {
-  const bounds = useSyncExternalStore(viewport.subscribe, viewport.getSnapshot, viewport.getSnapshot);
-  const [layout, setLayout] = useState<{ y: number; height: number } | null>(null);
+  const bounds = useSyncExternalStore(
+    viewport.subscribe,
+    viewport.getSnapshot,
+    viewport.getSnapshot,
+  );
+  const [layout, setLayout] = useState<{ y: number; height: number } | null>(
+    null,
+  );
   // Measure the section in the ScrollView's content coordinates, including its title.
-  const enabled = !!layout && bounds.height > 0
-    && layout.y <= bounds.top + bounds.height + 200
-    && layout.y + layout.height >= bounds.top - 200;
+  const enabled =
+    !!layout &&
+    bounds.height > 0 &&
+    layout.y <= bounds.top + bounds.height + 200 &&
+    layout.y + layout.height >= bounds.top - 200;
   return (
     <View
       style={[styles.sectionContainer, styles.listSection]}
-      onLayout={({ nativeEvent }) => setLayout({ y: nativeEvent.layout.y, height: nativeEvent.layout.height })}
+      onLayout={({ nativeEvent }) =>
+        setLayout({
+          y: nativeEvent.layout.y,
+          height: nativeEvent.layout.height,
+        })
+      }
     >
       <Text style={styles.sectionTitle}>{title}</Text>
       <PropertyCarousel items={items} enabled={enabled} />

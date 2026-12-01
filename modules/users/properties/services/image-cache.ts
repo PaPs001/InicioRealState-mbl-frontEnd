@@ -9,15 +9,31 @@ const MAX_BYTES = 100 * 1024 * 1024;
 const MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 let maintenance = Promise.resolve();
 
+function getUrlCacheFilename(url: string) {
+  // Include the host, path and query without exceeding filesystem filename limits.
+  let first = 0x811c9dc5;
+  let second = 0x811c9dc5 ^ url.length;
+  for (let index = 0; index < url.length; index++) {
+    const code = url.charCodeAt(index);
+    first = Math.imul(first ^ code, 0x01000193);
+    second = Math.imul(second ^ code, 0x85ebca6b);
+  }
+  const hash = [first, second]
+    .map((value) => (value >>> 0).toString(16).padStart(8, "0"))
+    .join("");
+    
+  const extension =
+    url.split(/[?#]/)[0].match(/\.(?:jpe?g|png|webp|gif|heic|avif)$/i)?.[0] ||
+    ".img";
+  return `url-${hash}${extension}`;
+}
+
 async function downloadImage(url: string) {
   if (Platform.OS === "web" || !FileSystem.cacheDirectory) return url;
-  // Only public property assets belong in this shared disk cache.
-  if (!url.startsWith("https://images.contentforge.fyi/")) return url;
+  if (!/^https?:\/\//i.test(url)) return url;
   const directory = `${FileSystem.cacheDirectory}property-images/`;
   await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
-  const filename = encodeURIComponent(
-    url.slice("https://images.contentforge.fyi/".length),
-  );
+  const filename = getUrlCacheFilename(url);
   const destination = `${directory}${filename}`;
   const existing = await FileSystem.getInfoAsync(destination);
   if (
@@ -73,8 +89,12 @@ export function getCachedPropertyImage(url: string, token?: string | null) {
   const key = getPropertyImageKey(url);
   return requests.load(key ? `${token}:${url}` : url, async () => {
     if (key) {
-      if (!token) throw new Error('Inicia sesión para cargar la imagen.');
-      return cacheUploadedFile({ storageKey: key, token, namespace: 'property-images' });
+      if (!token) throw new Error("Inicia sesión para cargar la imagen.");
+      return cacheUploadedFile({
+        storageKey: key,
+        token,
+        namespace: "property-images",
+      });
     }
     return downloadImage(url);
   });

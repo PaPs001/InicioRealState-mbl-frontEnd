@@ -25,7 +25,6 @@ const coordinatorBottomNavItems: BottomNavItem[] = [
     href: '/userCoordinator/lead-tracking',
     icon: (color, size) => <Flag size={size} color={color} />,
     isActive: (pathname) =>
-      pathname.startsWith('/userCoordinator/leads') ||
       pathname.startsWith('/userCoordinator/lead-tracking'),
     label: 'Seguimiento',
     size: 24,

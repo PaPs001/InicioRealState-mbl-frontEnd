@@ -1,5 +1,5 @@
 export * from './userDashboardCalendar'
-export * from './userDashboardLeads'
+export * from './useAppointmentLeads'
 export * from './userDashboardProfile'
 export * from './useAppointmentCreateFlow'
 export * from './useAppointmentUpdateFlow'

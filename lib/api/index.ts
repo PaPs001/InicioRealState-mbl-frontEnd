@@ -1,31 +1,31 @@
 /**
  * API centralizada - Punto de entrada unico
- * 
+ *
  * Uso:
  * import { api } from '@/lib/api'
- * 
+ *
  * // Auth
  * const result = await api.auth.loginUser({ email, password })
  * const result = await api.auth.registerUser({ ... })
- * 
+ *
  * // Catalog
  * const { properties } = await api.catalog.getFiltersProperties({ list: 'rent' }, token)
- * 
+ *
  * // User Properties
  * await api.properties.createUserProperty(payload, token)
  */
 
-export { apiClient, coreApi, notificationsApi, API_URLS } from './client'
+export { apiClient, coreApi, notificationsApi, API_URLS } from "./client";
 
-import * as auth from './endpoints/auth'
-import * as agentNotion from './endpoints/agentNotion'
-import * as activity from './endpoints/activity'
-import * as catalog from './endpoints/catalog'
-import * as dates from './endpoints/dates'
-import * as leads from './endpoints/leads'
-import * as mail from './endpoints/mail'
-import * as pdfReports from './endpoints/pdfReports'
-import * as properties from './endpoints/properties'
+import * as auth from "./endpoints/auth";
+import * as agentNotion from "./endpoints/agentNotion";
+import * as activity from "./endpoints/activity";
+import * as catalog from "./endpoints/catalog";
+import * as dates from "./endpoints/dates";
+import * as leads from "./endpoints/leads";
+import * as mail from "./endpoints/mail";
+import * as pdfReports from "./endpoints/pdfReports";
+import * as properties from "./endpoints/properties";
 
 export const api = {
   agentNotion,
@@ -37,12 +37,12 @@ export const api = {
   mail,
   pdfReports,
   properties,
-} as const
+} as const;
 
 export {
   activateAgentNotion,
   type ActivateAgentNotionPayload,
-} from './endpoints/agentNotion'
+} from "./endpoints/agentNotion";
 
 export {
   getAppointmentActivityRecords,
@@ -50,7 +50,7 @@ export {
   getFilteredLeadActivityRecords,
   getLeadActivityRecords,
   getNotificationActivityRecords,
-} from './endpoints/activity'
+} from "./endpoints/activity";
 
 export {
   getCurrentUser,
@@ -77,7 +77,7 @@ export {
   type PasswordResetVerifyResponse,
   type PasswordResetConfirmInput,
   type PasswordResetConfirmResponse,
-} from './endpoints/auth'
+} from "./endpoints/auth";
 
 export {
   createGoogleCalendarDate,
@@ -107,13 +107,16 @@ export {
   type GoogleTask,
   type GoogleTaskList,
   type AppointmentType,
-} from './endpoints/dates'
+} from "./endpoints/dates";
 
 export {
   createBackendLeadV2Following,
   createBackendLeadV2Record,
   deleteBackendLeadV2Records,
-  getBackendLeadV2Records,
+  getLeadPage,
+  getLeadsMetrics,
+  type LeadPage,
+  type LeadPageFilters,
   getBackendLeadV2Followings,
   mapBackendLeadToPropertyLead,
   mapBackendFollowUpToLeadFollowUp,
@@ -128,7 +131,7 @@ export {
   type UpdateBackendLeadV2Payload,
   type DeleteBackendLeadV2RecordsResult,
   type BackendLeadV2FollowingRecord,
-} from './endpoints/leads'
+} from "./endpoints/leads";
 
 export {
   sendRegistrationVerificationEmail,
@@ -137,7 +140,7 @@ export {
   type SendRegistrationVerificationEmailResponse,
   type VerifyRegistrationEmailCodeInput,
   type VerifyRegistrationEmailCodeResponse,
-} from './endpoints/mail'
+} from "./endpoints/mail";
 
 export {
   createAndOpenTemporaryPropertyListPdf,
@@ -151,7 +154,7 @@ export {
   type PdfReportAgentName,
   type PdfReportDesign,
   type PdfReportList,
-} from './endpoints/pdfReports'
+} from "./endpoints/pdfReports";
 
 export {
   createUserProperty,
@@ -160,4 +163,4 @@ export {
   updateUserProperty,
   deleteUserProperty,
   type CreateUserPropertyPayload,
-} from './endpoints/properties'
+} from "./endpoints/properties";

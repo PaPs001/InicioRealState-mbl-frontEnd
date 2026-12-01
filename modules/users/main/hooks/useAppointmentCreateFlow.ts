@@ -17,7 +17,7 @@ import type { LeadSearchIntent, DatePropertyCard, PropertyLead } from "@/lib/typ
 import type { AppCapabilities } from "@/modules/settings";
 import { useCalendarData } from "@/modules/users/date/context/CalendarDataContext";
 import { useDashboardCalendar } from "./userDashboardCalendar";
-import { useDashboardLeads } from "./userDashboardLeads";
+import { useAppointmentLeads } from "./useAppointmentLeads";
 import { useAppointmentProperties } from "./useAppointmentProperties";
 import { LEAD_TRACKING_STATUSES } from "@/modules/users/leads/constants/lead-tracking-statuses";
 import {
@@ -62,8 +62,8 @@ export function useAppointmentCreateFlow({
   const [form, setForm] = useState<CreateGoogleCalendarDatePayload>(() =>
     createInitialForm(currentUser?.id),
   );
-  const { appointmentLeadOptions, isLeadsLoading, loadLeads } =
-    useDashboardLeads({ authToken });
+  const { appointmentLeadOptions, isLeadsLoading, leadsError, loadLeads } =
+    useAppointmentLeads({ authToken, enabled: visible });
   const properties = useAppointmentProperties(form.appointmentType, visible && !lockAppointmentType);
   const calendar = useDashboardCalendar({
     authToken,
@@ -201,10 +201,7 @@ export function useAppointmentCreateFlow({
       Alert.alert("Cita creada", "La cita se creo correctamente.");
       onCreated?.();
       onClose();
-      void Promise.all([
-        calendar.loadGoogleCalendarAppointments(),
-        loadLeads(),
-      ]).catch((error) => {
+      void calendar.loadGoogleCalendarAppointments().catch((error) => {
         console.warn(
           "La cita se creo, pero no se pudo refrescar la informacion:",
           error,
@@ -448,6 +445,8 @@ export function useAppointmentCreateFlow({
       propertiesError: properties.error,
       isCreatingAppointment,
       isLeadsLoading,
+      leadsError,
+      onReloadLeads: () => void loadLeads(),
       onClose,
       onCreateAppointment: createAppointment,
       onOmitDuplicateAndCreate: omitDuplicateAndCreate,
