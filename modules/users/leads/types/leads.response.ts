@@ -59,19 +59,19 @@ export interface SelectedLeadResponse {
   _id: string;
   id: string;
   agent: string;
-  createdAt: Date;
+  createdAt: string;
   email: string;
   fullName: string;
   leadNotionId: string;
   origin: string;
   phone: string;
-  status: LeadTrackingStatus;
-  updatedAt: Date;
+  status: string;  
+  updatedAt: string;
   agentId: string;
-  lastFollowUpAt: Date;
+  lastFollowUpAt: string;
   InterestDevelopment: string;
   appointmentScheduled: string;
-  firstContactDate: Date;
+  firstContactDate: string;
   prototipe: string;
 }
 

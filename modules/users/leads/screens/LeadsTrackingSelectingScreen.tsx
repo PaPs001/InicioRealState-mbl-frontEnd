@@ -23,7 +23,7 @@ import { getLeadPropertyLabel } from "../utils/leads-principal-utils";
 import { useLeadTracking } from "../hooks/useLeadTracking";
 import { useLeadTrackingRoutes } from "../hooks/useLeadTrackingRoutes";
 import { searchTrackingLeadsByName } from "../utils/lead-tracking";
-import { LEAD_ORIGINS, getLeadOrigin } from "../constants/lead-origins";
+import { LEAD_ORIGINS } from "../constants/lead-origins";
 import { leadTrackingStatusCards } from "../constants/lead-tracking-layout";
 import {
   isLeadStatus,
@@ -71,7 +71,7 @@ export const LeadsTrackingSelectingScreen = () => {
     metrics,
     isMetricsLoading,
     metricsError,
-  } = useLeadTracking({ status });
+  } = useLeadTracking({ status, origin });
 
   const operation =
     (Array.isArray(params.operation)
@@ -80,10 +80,7 @@ export const LeadsTrackingSelectingScreen = () => {
 
   const operationRecords = leads.filter(
     (lead) =>
-      (operation === "all" || lead.operation === operation) &&
-      (!origin ||
-        getLeadOrigin(lead.source) === origin ||
-        lead.source === origin),
+      operation === "all" || lead.operation === operation,
   );
   const visibleLeads = searchTrackingLeadsByName(operationRecords, searchQuery);
   useEffect(() => {

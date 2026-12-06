@@ -23,13 +23,14 @@ export function useLeadTracking(options: Options = {}) {
   );
   const metricsAgentName = currentUser?.agentLeadNotion?.name?.trim() || "";
   const status = normalizeLeadStatusFilter(options.status);
+  const origin = options.origin?.trim() || undefined;
   const loadLeads = options.loadLeads ?? true;
 
   useFocusEffect(
     useCallback(() => {
-      store.start({ token: authToken, metricsAgentName, status, loadLeads });
+      store.start({ token: authToken, metricsAgentName, status, origin, loadLeads });
       return store.stop;
-    }, [store, authToken, metricsAgentName, status, loadLeads]),
+    }, [store, authToken, metricsAgentName, status, origin, loadLeads]),
   );
 
   return { ...snapshot, reload: store.reload, loadMore: store.loadMore };

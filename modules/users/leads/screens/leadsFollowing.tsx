@@ -171,7 +171,7 @@ export default function LeadFollowUpScreen() {
         style={styles.filterScroll}
       >
         {filters.map((filter) => (
-          <View style={styles.filterButton}>
+          <View key={filter.id} style={styles.filterButton}>
             {filter.icon}
             <Text style={styles.filterText}>{filter.label}</Text>
           </View>
@@ -198,10 +198,9 @@ export default function LeadFollowUpScreen() {
             </Text>
           ) : (
             orderedFollowings.map((following) => (
-              <View style={styles.timeLineContainer}>
+              <View key={following.id} style={styles.timeLineContainer}>
                 <FollowingTimeLineItem />
                 <FollowingCard
-                  key={following.id}
                   following={following}
                   authToken={authToken}
                   onOpenImages={setPreviewImages}
@@ -337,6 +336,10 @@ const FollowingCard = ({
           <Text style={styles.timeText}>{formatTime(following.createdAt)}</Text>
         </View>
       </View>
+      <Text style={styles.dateText}>
+        {following.Agent ? `${following.Agent} · ` : ""}
+        {formatAuthorType(following.authorType)}
+      </Text>
       <View style={styles.followingContainer}>
         <View>
           {attachs.map((attach, index) => (
@@ -373,6 +376,8 @@ function getParamValue(value?: string | string[]) {
 }
 
 function formatAuthorType(value: string) {
+  if (value === "app") return "App";
+  if (value === "notion") return "Notion";
   if (value === "coordinator") return "Coordinador";
   if (value === "agent") return "Asesor";
   return "Seguimiento";

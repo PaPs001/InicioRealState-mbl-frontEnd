@@ -13,6 +13,10 @@ export interface PropertyLead {
   id: string
   leadNotionId?: string
   propertyId: string
+  interestDevelopment?: string
+  prototype?: string
+  appointmentScheduled?: string
+  lastFollowUpAt?: string
   agentId: string
   advisorId?: string
   assignedAgentName?: string

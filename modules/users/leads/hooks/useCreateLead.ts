@@ -21,7 +21,13 @@ export function useCreateLead({ mode, onCreated }: UseCreateLeadParams) {
   const creatingRef = useRef(false)
 
   const updateCreateLeadField = (field: keyof LeadV2CreateForm, value: string) => {
-    setCreateLeadForm((current) => ({ ...current, [field]: value }))
+    setCreateLeadForm((current) => ({
+      ...current,
+      [field]: value,
+      ...(field === 'operation' && value !== current.operation
+        ? { propertyOfInterestId: '' }
+        : {}),
+    }))
     setCreateLeadError(null)
   }
 
@@ -61,6 +67,7 @@ export function useCreateLead({ mode, onCreated }: UseCreateLeadParams) {
         estimatedBudget: createLeadForm.estimatedBudget ? Number.parseInt(createLeadForm.estimatedBudget, 10) : undefined,
         origin: createLeadForm.origin,
         operation: createLeadForm.operation,
+        propertyOfInterestId: createLeadForm.propertyOfInterestId || undefined,
         statusSource: mode,
         nationality: createLeadForm.nationality
       }, authToken)

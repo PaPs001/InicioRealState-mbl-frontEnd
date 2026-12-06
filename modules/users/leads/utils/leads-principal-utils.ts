@@ -5,7 +5,10 @@ export function getParamValue(value?: string | string[]) {
   return value ?? ''
 }
 
-export function getLeadPropertyLabel(lead: Pick<PropertyLead, 'propertyId'>): string {
+export function getLeadPropertyLabel(lead: Pick<PropertyLead, 'propertyId' | 'interestDevelopment' | 'prototype'>): string {
+  const development = lead.interestDevelopment?.trim()
+  const prototype = lead.prototype?.trim()
+  if (development || prototype) return [development, prototype].filter(Boolean).join(' · ')
   const id = lead.propertyId?.trim()
   return id && id !== 'manual-lead' ? `ID de propiedad: ${id}` : 'Sin propiedad asignada'
 }

@@ -34,15 +34,3 @@ export async function getAllLeadRecords(token: string, signal?: AbortSignal): Pr
   }
   return [...leads.values()]
 }
-
-// No individual-detail endpoint is part of the current API contract.
-export async function findLeadRecord(leadId: string, token: string, status?: string, signal?: AbortSignal) {
-  const scopes = status === undefined ? [{}] : [{ status }, {}]
-  for (const filters of scopes) {
-    for await (const page of leadPages(token, filters, signal)) {
-      const lead = page.find(record => record.id === leadId)
-      if (lead) return lead
-    }
-  }
-  return null
-}

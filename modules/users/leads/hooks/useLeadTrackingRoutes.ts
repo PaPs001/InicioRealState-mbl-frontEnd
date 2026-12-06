@@ -13,5 +13,6 @@ export function useLeadTrackingRoutes() {
     selecting: `${basePath}/selecting`,
     detail: `${basePath}/detail`,
     followups: `${basePath}/followups`,
+    fullFollowups: `${basePath}/full-followups`,
   } as const
 }

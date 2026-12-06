@@ -1,6 +1,7 @@
 import type { PropertyLead } from "@/lib/types";
 import type { LeadPage, LeadPageFilters } from "@/lib/api/endpoints/leads";
 import type { MetricData } from "../types/leads.model";
+import { leadTrackingCache, type LeadTrackingCache } from "./lead-tracking-cache";
 
 type Query = Omit<LeadPageFilters, "cursor"> & {
   token: string | null;
@@ -28,7 +29,6 @@ type Services = {
   ) => Promise<LeadPage>;
   getLeadsMetrics: (
     token: string,
-    agentName: string,
     signal?: AbortSignal,
   ) => Promise<MetricData>;
 };
@@ -55,7 +55,14 @@ export class LeadTrackingStore {
   private listController?: AbortController;
   private metricsController?: AbortController;
 
-  constructor(private readonly services: Services) {}
+  constructor(
+    private readonly services: Services,
+    private readonly cache: LeadTrackingCache = leadTrackingCache,
+  ) {}
+
+  private listKey(query: Query) {
+    return JSON.stringify(["leads", query.status ?? "", query.origin ?? ""]);
+  }
 
   getSnapshot = () => this.snapshot;
   subscribe = (listener: () => void) => {
@@ -71,8 +78,9 @@ export class LeadTrackingStore {
 
   start(query: Query) {
     this.stop();
+    this.cache.useSession(query.token);
     this.query = query;
-    void this.reload();
+    void this.load();
   }
 
   stop = () => {
@@ -82,6 +90,11 @@ export class LeadTrackingStore {
   };
 
   reload = async () => {
+    this.cache.clear();
+    await this.load();
+  };
+
+  private load = async () => {
     await Promise.all([this.reloadLeads(), this.reloadMetrics()]);
   };
 
@@ -96,11 +109,9 @@ export class LeadTrackingStore {
     });
     if (!query?.loadLeads || !query.token) return;
     try {
-      const { status, token } = query;
-      const page = await this.services.getLeadPage(
-        { status },
-        token,
-        controller.signal,
+      const { status, origin, token } = query;
+      const page = await this.cache.get(this.listKey(query), () =>
+        this.services.getLeadPage({ status, origin }, token),
       );
       if (controller.signal.aborted) return;
       this.update({
@@ -134,16 +145,19 @@ export class LeadTrackingStore {
     this.listController = controller;
     this.update({ isLoadingMore: true, loadMoreError: null });
     try {
-      const { status, token } = query;
-      const page = await this.services.getLeadPage(
-        { status, cursor: nextCursor },
-        token,
-        controller.signal,
+      const { status, origin, token } = query;
+      const page = await this.cache.get(
+        JSON.stringify(["page", query.status ?? "", query.origin ?? "", nextCursor]),
+        () => this.services.getLeadPage({ status, origin, cursor: nextCursor }, token),
       );
       if (controller.signal.aborted) return;
       if (page.haveOtherPage && page.nextCursor === nextCursor) {
         throw new Error("El cursor no avanzó.");
       }
+      this.cache.update<LeadPage>(this.listKey(query), (current) => ({
+        ...page,
+        leads: this.mergeLeads(current.leads, page.leads),
+      }));
       this.update({
         ...page,
         leads: this.mergeLeads(this.snapshot.leads, page.leads),
@@ -184,10 +198,10 @@ export class LeadTrackingStore {
       return;
     }
     try {
-      const metrics = await this.services.getLeadsMetrics(
-        query.token,
-        query.metricsAgentName,
-        controller.signal,
+      const { token } = query;
+      const metrics = await this.cache.get(
+        "metrics",
+        () => this.services.getLeadsMetrics(token),
       );
       if (!controller.signal.aborted)
         this.update({ metrics, isMetricsLoading: false });

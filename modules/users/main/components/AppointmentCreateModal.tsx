@@ -1,8 +1,9 @@
+import { AppointmentLeadSection } from "./appointments/AppointmentLeadSection";
+import { AppointmentLeadSelector } from "./appointments/AppointmentLeadSelector";
+import { AppointmentPropertySelector } from "./appointments/AppointmentPropertySelector";
 import { AppointmentDuplicateScreen } from "./AppointmentDuplicateScreen";
 import {
-  FlatList,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
@@ -19,10 +20,7 @@ import type {
 import type { DatePropertyCard, PropertyLead } from "@/lib/types";
 
 import { FilterChip } from "@/components/FilterChip";
-import {
-  LEAD_TRACKING_STATUSES,
-  type LeadTrackingStatus,
-} from "@/modules/users/leads/constants/lead-tracking-statuses";
+import type { LeadTrackingStatus } from "@/modules/users/leads/constants/lead-tracking-statuses";
 import {
   getAppointmentEndDateTime,
   getPropertyDisplayName,
@@ -41,7 +39,6 @@ import {
   isAppointmentType,
   type AppointmentType,
 } from "@/lib/config/appointment-Types";
-import { Filter } from "react-native-svg";
 
 type AppointmentCreateModalProps = {
   lockAppointmentType?: boolean;
@@ -131,8 +128,6 @@ export function AppointmentCreateModal({
   const [hasConfirmedDateTime, setHasConfirmedDateTime] = useState(false);
   const [hasConfirmedEndDateTime, setHasConfirmedEndDateTime] = useState(false);
   const [descriptionInputHeight, setDescriptionInputHeight] = useState(80);
-  const [isLeadStatusSelectorOpen, setIsLeadStatusSelectorOpen] =
-    useState(false);
   const normalizedAppointmentType = testAppointmentForm.appointmentType
     ?.trim()
     .toLowerCase();
@@ -255,8 +250,8 @@ export function AppointmentCreateModal({
       showCloseButton={!selectionScreen}
       accentColor={activeColor}
       animationType="slide"
-      position="bottom"
-      size="large"
+      position="center"
+      size="fullscreen"
       containerStyle={styles.createModalContainer}
       contentStyle={styles.createModalContent}
       //keyboardAvoiding
@@ -322,129 +317,22 @@ export function AppointmentCreateModal({
           onUseDuplicateLead={onUseDuplicateLead}
         />
       ) : selectionScreen === "lead" ? (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.appointmentModalContent}
-        >
-          {isLeadsLoading ? (
-            <Text style={styles.calendarSettingsEmpty}>Cargando leads...</Text>
-          ) : leadsError ? (
-            <Pressable accessibilityRole="button" onPress={onReloadLeads}>
-              <Text accessibilityRole="alert" style={styles.calendarSettingsEmpty}>{leadsError} Reintentar</Text>
-            </Pressable>
-          ) : appointmentLeadOptions.length === 0 ? (
-            <Text style={styles.calendarSettingsEmpty}>
-              No hay leads activos disponibles.
-            </Text>
-          ) : (
-            <View style={styles.appointmentSelectionList}>
-              {appointmentLeadOptions.map((lead) => {
-                const isSelected = testAppointmentForm.leadId === lead.id;
-                const propertyName = getPropertyDisplayName(
-                  appointmentPropertyOptions.find(
-                    (property) =>
-                      (property.id) === lead.propertyId,
-                  ),
-                );
-
-                return (
-                  <TouchableOpacity
-                    key={lead.id}
-                    style={[
-                      styles.appointmentSelectionRow,
-                      isSelected && styles.appointmentSelectionRowActive,
-                    ]}
-                    onPress={() => onSelectLead(lead)}
-                    activeOpacity={0.85}
-                  >
-                    <View style={styles.appointmentSelectionRowCopy}>
-                      <Text
-                        style={[
-                          styles.appointmentSelectionRowTitle,
-                          isSelected &&
-                            styles.appointmentSelectionRowTitleActive,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {lead.name}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.appointmentSelectionRowMeta,
-                          isSelected &&
-                            styles.appointmentSelectionRowMetaActive,
-                        ]}
-                        numberOfLines={2}
-                      >
-                        {propertyName || lead.phone || lead.status}
-                      </Text>
-                    </View>
-                    <ChevronRight
-                      size={17}
-                      color={isSelected ? "#ffffff" : "#3d5a40"}
-                    />
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
-        </ScrollView>
+        <AppointmentLeadSelector
+          appointmentLeadOptions={appointmentLeadOptions}
+          appointmentPropertyOptions={appointmentPropertyOptions}
+          selectedLeadId={testAppointmentForm.leadId}
+          isLeadsLoading={isLeadsLoading}
+          leadsError={leadsError}
+          onReloadLeads={onReloadLeads}
+          onSelectLead={onSelectLead}
+        />
       ) : selectionScreen === "property" ? (
-        <FlatList
-          data={isCatalogLoading ? [] : appointmentPropertyOptions}
-          keyExtractor={(property) =>
-            property.id || getPropertyDisplayName(property)
-          }
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.appointmentModalContent}
-          ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
-          ListEmptyComponent={
-            <Text style={styles.calendarSettingsEmpty}>
-              {isCatalogLoading
-                ? "Cargando propiedades..."
-                : propertiesError || "No hay propiedades disponibles."}
-            </Text>
-          }
-          renderItem={({ item: property }) => {
-            const propertyId = property.id;
-            const isSelected = testAppointmentForm.propertyId === propertyId;
-
-            return (
-              <TouchableOpacity
-                style={[
-                  styles.appointmentSelectionRow,
-                  isSelected && styles.appointmentSelectionRowActive,
-                ]}
-                onPress={() => onSelectProperty(property)}
-                activeOpacity={0.85}
-              >
-                <View style={styles.appointmentSelectionRowCopy}>
-                  <Text
-                    style={[
-                      styles.appointmentSelectionRowTitle,
-                      isSelected && styles.appointmentSelectionRowTitleActive,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {getPropertyDisplayName(property)}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.appointmentSelectionRowMeta,
-                      isSelected && styles.appointmentSelectionRowMetaActive,
-                    ]}
-                    numberOfLines={2}
-                  >
-                    {property.address}
-                  </Text>
-                </View>
-                <ChevronRight
-                  size={17}
-                  color={isSelected ? "#ffffff" : "#3d5a40"}
-                />
-              </TouchableOpacity>
-            );
-          }}
+        <AppointmentPropertySelector
+          appointmentPropertyOptions={appointmentPropertyOptions}
+          selectedPropertyId={testAppointmentForm.propertyId}
+          isCatalogLoading={isCatalogLoading}
+          propertiesError={propertiesError}
+          onSelectProperty={onSelectProperty}
         />
       ) : (
         <KeyboardAwareScrollView
@@ -540,7 +428,7 @@ export function AppointmentCreateModal({
           ) : shouldSelectCalendarManually &&
             manuallySelectableCalendars.length === 0 ? (
             <Text style={styles.calendarSettingsEmpty}>
-              Configura un calendario de uso manual antes de crear esta cita.
+              Pide al coordinador que configure al menos un calendario para crear citas en otras categorias.
             </Text>
           ) : shouldSelectCalendarManually ? (
             <View style={styles.calendarDestinationList}>
@@ -771,147 +659,18 @@ export function AppointmentCreateModal({
             </View>
           ) : (
             <>
-              <View style={styles.relatedLeadSection}>
-                <Text style={styles.calendarLabel}>Lead relacionado</Text>
-                <View style={styles.appointmentModeRow}>
-                  <FilterChip
-                    label="Lead Existente"
-                    active={appointmentLeadMode === "existing"}
-                    activeColor={selectionColor}
-                    onPress={() => onLeadModeChange("existing")}
-                  />
-                  <FilterChip
-                    label="Nuevo lead"
-                    active={appointmentLeadMode === "provisional"}
-                    activeColor={selectionColor}
-                    onPress={() => onLeadModeChange("provisional")}
-                  />
-                </View>
-
-                {appointmentLeadMode === "existing" ? (
-                  <TouchableOpacity
-                    style={styles.appointmentPickerButton}
-                    onPress={() => onSelectionScreenChange("lead")}
-                    activeOpacity={0.85}
-                  >
-                    <View style={styles.appointmentPickerCopy}>
-                      <Text
-                        style={styles.appointmentPickerTitle}
-                        numberOfLines={1}
-                      >
-                        {selectedAppointmentLead?.name || "Escoger lead"}
-                      </Text>
-                      <Text
-                        style={styles.appointmentPickerMeta}
-                        numberOfLines={1}
-                      >
-                        {isLeadsLoading
-                          ? "Cargando leads..."
-                          : selectedAppointmentLead
-                            ? selectedAppointmentLead.phone ||
-                              selectedAppointmentLead.status
-                            : `${appointmentLeadOptions.length} leads disponibles`}
-                      </Text>
-                    </View>
-                    <ChevronRight size={17} color="#3d5a40" />
-                  </TouchableOpacity>
-                ) : (
-                  <View style={styles.appointmentProvisionalFields}>
-                    <View style={styles.informationSection}>
-                      <Text style={styles.informationText}>
-                        Estatus del lead
-                      </Text>
-                      <TouchableOpacity
-                        style={styles.appointmentPickerButton}
-                        activeOpacity={0.85}
-                        disabled={isCreatingAppointment}
-                        accessibilityRole="button"
-                        accessibilityLabel="Seleccionar estatus del lead"
-                        accessibilityState={{
-                          expanded: isLeadStatusSelectorOpen,
-                        }}
-                        onPress={() =>
-                          setIsLeadStatusSelectorOpen((open) => !open)
-                        }
-                      >
-                        <Text style={styles.appointmentPickerTitle}>
-                          {provisionalLead.status}
-                        </Text>
-                        <ChevronRight size={17} color="#3d5a40" />
-                      </TouchableOpacity>
-                      {isLeadStatusSelectorOpen
-                        ? LEAD_TRACKING_STATUSES.map((status) => (
-                            <TouchableOpacity
-                              key={status}
-                              style={styles.appointmentPickerButton}
-                              activeOpacity={0.85}
-                              disabled={isCreatingAppointment}
-                              accessibilityRole="radio"
-                              accessibilityState={{
-                                selected: provisionalLead.status === status,
-                              }}
-                              onPress={() => {
-                                onUpdateProvisionalLead("status", status);
-                                setIsLeadStatusSelectorOpen(false);
-                              }}
-                            >
-                              <Text style={styles.appointmentPickerTitle}>
-                                {status}
-                              </Text>
-                              {provisionalLead.status === status ? (
-                                <Text style={styles.appointmentPickerMeta}>
-                                  Seleccionado
-                                </Text>
-                              ) : null}
-                            </TouchableOpacity>
-                          ))
-                        : null}
-                    </View>
-                    <View style={styles.informationSection}>
-                      <Text style={styles.informationText}>
-                        Nombre completo del lead
-                      </Text>
-                      <TextInput
-                        style={styles.calendarTestInput}
-                        value={provisionalLead.fullName}
-                        onChangeText={(value) =>
-                          onUpdateProvisionalLead("fullName", value)
-                        }
-                        placeholderTextColor="#8d8d8d"
-                      />
-                    </View>
-                    <View style={styles.informationSection}>
-                      <Text style={styles.informationText}>
-                        Numero de Telefono (opcional)
-                      </Text>
-                      <TextInput
-                        style={styles.calendarTestInput}
-                        value={provisionalLead.phone}
-                        onChangeText={(value) =>
-                          onUpdateProvisionalLead("phone", value)
-                        }
-                        placeholderTextColor="#8d8d8d"
-                        keyboardType="phone-pad"
-                      />
-                    </View>
-                    <View style={styles.informationSection}>
-                      <Text style={styles.informationText}>
-                        Cuenta de correo electronico (opcional)
-                      </Text>
-                      <TextInput
-                        style={styles.calendarTestInput}
-                        value={provisionalLead.email}
-                        onChangeText={(value) =>
-                          onUpdateProvisionalLead("email", value)
-                        }
-                        placeholderTextColor="#8d8d8d"
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                      />
-                    </View>
-                  </View>
-                )}
-              </View>
+              <AppointmentLeadSection
+                appointmentLeadMode={appointmentLeadMode}
+                availableLeadCount={appointmentLeadOptions.length}
+                selectionColor={selectionColor}
+                isLeadsLoading={isLeadsLoading}
+                isCreatingAppointment={isCreatingAppointment}
+                selectedAppointmentLead={selectedAppointmentLead}
+                provisionalLead={provisionalLead}
+                onLeadModeChange={onLeadModeChange}
+                onOpenLeadSelector={() => onSelectionScreenChange("lead")}
+                onUpdateProvisionalLead={onUpdateProvisionalLead}
+              />
               <View>
                 <Text style={styles.calendarLabel}>
                   {lockAppointmentType ? "Propiedad de la cita" : "Propiedad relacionada (Opcional si es propiedad externa)"}

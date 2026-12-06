@@ -1,19 +1,23 @@
-import { useState } from "react";
+import { FilterChip } from "@/components/FilterChip";
+import { generalColors } from "@/theme";
+import { LeadChoiceField } from "./LeadChoiceField";
+import { useEffect, useState } from "react";
+import { useAppointmentProperties } from "@/modules/users/main/hooks/useAppointmentProperties";
+import { AppointmentPropertySelector } from "@/modules/users/main/components/appointments/AppointmentPropertySelector";
+import { getPropertyDisplayName } from "@/modules/users/main/utils/dashboard-formatters";
 import {
-  KeyboardAvoidingView,
-  Modal,
+  Keyboard,
   Platform,
-  Pressable,
-  ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import DateTimePicker, {
   type DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
-import { CalendarDays } from "lucide-react-native";
+import { CalendarDays, ChevronRight } from "lucide-react-native";
 import { styles } from "../styles/LeadCreateModal.styles";
 import {
   isLeadV2CreateFormValid,
@@ -23,8 +27,8 @@ import { AppModal } from "@/components/AppModal";
 import { LEAD_TRACKING_STATUSES } from "@/modules/users/leads/constants/lead-tracking-statuses";
 import { LEAD_ORIGINS } from "@/modules/users/leads/constants/lead-origins";
 const leadOperationOptions = [
-  { label: "Renta", value: "renta" },
-  { label: "Venta", value: "venta" },
+  { label: "Renta", value: "renta", color: generalColors.rentColor },
+  { label: "Venta", value: "venta", color: generalColors.saleColor },
 ] as const;
 
 type LeadCreateModalProps = {
@@ -47,106 +51,200 @@ export function LeadCreateModal({
   visible,
 }: LeadCreateModalProps) {
   const isFormValid = isLeadV2CreateFormValid(form);
+  const [isPropertySelectorOpen, setIsPropertySelectorOpen] = useState(false);
+  const {
+    filteredAppointmentPropertyOptions,
+    isCatalogLoading,
+    error: propertiesError,
+  } = useAppointmentProperties(form.operation, visible);
+  const selectedProperty = filteredAppointmentPropertyOptions.find(
+    (property) => property.id === form.propertyOfInterestId,
+  );
+
+  useEffect(() => {
+    if (!visible) setIsPropertySelectorOpen(false);
+  }, [visible]);
+
+  const handleClose = () => {
+    if (isCreating) return;
+    Keyboard.dismiss();
+    onClose();
+  };
 
   return (
     <AppModal
       visible={visible}
-      onClose={onClose}
+      onClose={handleClose}
       closeDisabled={isCreating}
-      title="Agregar Nuevo Lead"
-      subtitle="Nombre y telefono son los datos principales"
+      title={
+        isPropertySelectorOpen ? "Seleccionar propiedad" : "Agregar Nuevo Lead"
+      }
+      subtitle={
+        isPropertySelectorOpen ? undefined : "Creacion de lead de renta o venta"
+      }
       animationType="slide"
-      showCloseButton
-      position="bottom"
-      footerStyle={{ paddingBottom: 54 }}
+      showCloseButton={!isPropertySelectorOpen}
+      onBack={
+        isPropertySelectorOpen
+          ? () => setIsPropertySelectorOpen(false)
+          : undefined
+      }
+      position="center"
+      size="fullscreen"
+      containerStyle={styles.createModalContainer}
+      contentStyle={styles.createModalContent}
       footer={
-        <Pressable>
-          <TouchableOpacity
-            style={[
-              styles.createLeadButton,
-              (!isFormValid || isCreating) && styles.createLeadButtonDisabled,
-            ]}
-            activeOpacity={0.85}
-            disabled={isCreating || !isFormValid}
-            onPress={onSubmit}
-          >
-            <Text style={styles.createLeadButtonText}>
-              {isCreating ? "Guardando..." : "Guardar lead"}
-            </Text>
-          </TouchableOpacity>
-        </Pressable>
+        isPropertySelectorOpen ? undefined : (
+          <View style={styles.footerButtons}>
+            <TouchableOpacity
+              style={styles.cancelLeadButton}
+              onPress={handleClose}
+              disabled={isCreating}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+            >
+              <Text style={styles.cancelLeadButtonText}>Cancelar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.createLeadButton,
+                (!isFormValid || isCreating) && styles.createLeadButtonDisabled,
+              ]}
+              activeOpacity={0.85}
+              disabled={isCreating || !isFormValid}
+              onPress={onSubmit}
+            >
+              <Text style={styles.createLeadButtonText}>
+                {isCreating ? "Guardando..." : "Guardar lead"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )
       }
     >
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <LeadFormField
-          label="Nombre completo"
-          placeholder="Nombre del lead"
-          value={form.fullName}
-          onChangeText={(value) => onUpdateField("fullName", value)}
+      {isPropertySelectorOpen ? (
+        <AppointmentPropertySelector
+          appointmentPropertyOptions={filteredAppointmentPropertyOptions}
+          selectedPropertyId={form.propertyOfInterestId}
+          isCatalogLoading={isCatalogLoading}
+          propertiesError={propertiesError}
+          onSelectProperty={(property) => {
+            onUpdateField("propertyOfInterestId", property.id);
+            setIsPropertySelectorOpen(false);
+          }}
         />
-        <LeadOptionField
-          label="Estatus del lead"
-          options={LEAD_TRACKING_STATUSES.map((status) => ({ label: status, value: status }))}
-          selectedValue={form.status}
-          onSelect={(value) => onUpdateField("status", value)}
-        />
-        <LeadFormField
-          label="Nacionalidad"
-          placeholder="nacionalidad del lead"
-          value={form.nationality}
-          onChangeText={(value) => onUpdateField("nationality", value)}
-        />
-        <LeadFormField
-          label="Telefono"
-          placeholder="Numero de telefono"
-          value={form.phone}
-          onChangeText={(value) => onUpdateField("phone", value)}
-          keyboardType="phone-pad"
-        />
-        <LeadFormField
-          label="Correo"
-          placeholder="correo@ejemplo.com"
-          value={form.email}
-          onChangeText={(value) => onUpdateField("email", value)}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-        <LeadFormField
-          label="Presupuesto Estimado"
-          placeholder="Ej. 250000"
-          value={form.estimatedBudget}
-          onChangeText={(value) =>
-            onUpdateField("estimatedBudget", value.replace(/[^0-9]/g, ""))
-          }
-          keyboardType="numeric"
-        />
-        <LeadLastContactDateField
-          value={form.lastContactDate}
-          onChange={(value) => onUpdateField("lastContactDate", value)}
-        />
-        <LeadOptionField
-          label="Origen"
-          options={LEAD_ORIGINS.map((option) => ({
-            label: option,
-            value: option,
-          }))}
-          selectedValue={form.origin}
-          onSelect={(value) => onUpdateField("origin", value)}
-        />
-        <LeadOptionField
-          label="Operacion"
-          options={leadOperationOptions}
-          selectedValue={form.operation}
-          onSelect={(value) => onUpdateField("operation", value)}
-        />
+      ) : (
+        <KeyboardAwareScrollView
+          enableOnAndroid
+          enableAutomaticScroll
+          enableResetScrollToCoords={false}
+          extraHeight={90}
+          extraScrollHeight={0}
+          bounces={false}
+          overScrollMode="never"
+          style={styles.formScroll}
+          contentContainerStyle={styles.formSections}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.operationRow}>
+            {leadOperationOptions.map((option) => (
+              <FilterChip
+                key={option.value}
+                label={option.label}
+                active={form.operation === option.value}
+                activeColor={option.color}
+                disabled={isCreating}
+                onPress={() => onUpdateField("operation", option.value)}
+              />
+            ))}
+          </View>
 
-        {createError ? (
-          <Text style={styles.modalErrorText}>{createError}</Text>
-        ) : null}
-      </ScrollView>
+          <View>
+            <LeadFormField
+              label="Nombre completo"
+              placeholder="Agregar nombre completo"
+              value={form.fullName}
+              onChangeText={(value) => onUpdateField("fullName", value)}
+            />
+            <View style={styles.choiceRow}>
+              <LeadChoiceField
+                label="Estatus del lead"
+                options={LEAD_TRACKING_STATUSES}
+                value={form.status}
+                disabled={isCreating}
+                onSelect={(value) => onUpdateField("status", value)}
+              />
+              <LeadChoiceField
+                label="Origen"
+                options={LEAD_ORIGINS}
+                value={form.origin}
+                disabled={isCreating}
+                onSelect={(value) => onUpdateField("origin", value)}
+              />
+            </View>
+          </View>
+
+          <View>
+            <LeadFormField
+              label="Teléfono"
+              placeholder="Número de teléfono"
+              value={form.phone}
+              onChangeText={(value) => onUpdateField("phone", value)}
+              keyboardType="phone-pad"
+            />
+            <LeadFormField
+              label="Correo"
+              placeholder="correo@ejemplo.com"
+              value={form.email}
+              onChangeText={(value) => onUpdateField("email", value)}
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+            <LeadLastContactDateField
+              value={form.lastContactDate}
+              onChange={(value) => onUpdateField("lastContactDate", value)}
+            />
+          </View>
+
+          <View>
+            <Text style={styles.formLabel}>
+              Propiedad de interés (opcional)
+            </Text>
+            <TouchableOpacity
+              style={styles.choiceButton}
+              activeOpacity={0.85}
+              disabled={isCreating}
+              accessibilityRole="button"
+              accessibilityLabel="Seleccionar propiedad de interés"
+              onPress={() => {
+                Keyboard.dismiss();
+                setIsPropertySelectorOpen(true);
+              }}
+            >
+              <View style={styles.propertyPickerCopy}>
+                <Text style={styles.propertySelectionTitle} numberOfLines={1}>
+                  {selectedProperty
+                    ? getPropertyDisplayName(selectedProperty)
+                    : "Escoger propiedad"}
+                </Text>
+                <Text style={styles.propertyPickerMeta} numberOfLines={1}>
+                  {isCatalogLoading
+                    ? "Cargando propiedades..."
+                    : propertiesError ||
+                      selectedProperty?.address ||
+                      `${filteredAppointmentPropertyOptions.length} propiedades disponibles`}
+                </Text>
+              </View>
+              <ChevronRight size={17} color="#3d5a40" />
+            </TouchableOpacity>
+          </View>
+
+          {createError ? (
+            <Text style={styles.modalErrorText}>{createError}</Text>
+          ) : null}
+        </KeyboardAwareScrollView>
+      )}
     </AppModal>
   );
 }
@@ -176,7 +274,7 @@ export function LeadLastContactDateField({
 
   return (
     <View style={styles.formField}>
-      <Text style={styles.formLabel}>Fecha Ultimo Contacto</Text>
+      <Text style={styles.formLabel}>Fecha de último contacto</Text>
       <TouchableOpacity
         style={styles.dateSelectButton}
         activeOpacity={0.85}
@@ -284,7 +382,7 @@ export function LeadFormField({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor="#9a9188"
+        placeholderTextColor="#8d8d8d"
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
       />

@@ -91,7 +91,11 @@ export function CreateLeadFollowingModal({
       onClose();
     } catch (submitError) {
       console.warn("No se pudo guardar el seguimiento v2:", submitError);
-      setError("No se pudo guardar el seguimiento. Intenta de nuevo.");
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "No se pudo guardar el seguimiento. Intenta de nuevo.",
+      );
     } finally {
       setIsSaving(false);
     }

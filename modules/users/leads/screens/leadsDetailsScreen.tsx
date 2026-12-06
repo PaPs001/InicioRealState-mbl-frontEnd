@@ -53,6 +53,7 @@ type LeadDetailScreenProps = {
   ) => Promise<unknown> | unknown;
   onBack: () => void;
   onViewFollowUps: () => void;
+  onViewFullFollowUps?: () => void;
   followings?: BackendLeadV2FollowingRecord[];
   followingsError?: string | null;
   isLoadingFollowings?: boolean;
@@ -66,6 +67,7 @@ export function LeadDetailScreen({
   onApplyNextAction,
   onBack,
   onViewFollowUps,
+  onViewFullFollowUps,
   followings,
   followingsError,
   isLoadingFollowings,
@@ -374,6 +376,15 @@ export function LeadDetailScreen({
           </View>*/}
           <View style={styles.informationContainer}>
             <Text>Historial de seguimiento</Text>
+            {onViewFullFollowUps ? (
+              <Pressable
+                style={styles.followingButton}
+                onPress={onViewFullFollowUps}
+                accessibilityRole="button"
+              >
+                <Text style={styles.buttonText}>Ver seguimiento completo</Text>
+              </Pressable>
+            ) : null}
             {isLoadingFollowings ? (
               <Text>Cargando seguimientos...</Text>
             ) : followingsError ? (
