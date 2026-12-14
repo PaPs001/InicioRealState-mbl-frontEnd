@@ -1,34 +1,68 @@
-import { View, Text, Pressable, Image, TextInput } from "react-native";
+import { Alert, View, Text, Pressable, TextInput } from "react-native";
 import { icons } from "@/assets";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FlashList } from "@shopify/flash-list";
 import { DevelopmentCard } from "../../components/developmentList/DevelopmentCard";
 import {
-  DevelopmentMocks,
-  type DevelopmentMock,
-  DevelopmentMockData
-} from "@/modules/users/properties/developmentMockData";
+  getDevelopments,
+} from "@/lib/api/endpoints/developments";
+import type { DevelopmentCardMapped } from "../../types/Development/development.model";
+import useSessionDomain from "@/contexts/auth/use-session-domain";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { styles } from "../styles/DevelopmentsListScreen";
 import { generalColors } from "@/theme";
 import { BlurView } from "expo-blur";
 
 export const DevelopmentListScreen = () => {
+  const { authToken } = useSessionDomain();
+  const [developments, setDevelopments] = useState<DevelopmentCardMapped[]>([]);
   const [search, setSearch] = useState<string>("");
+
+  useEffect(() => {
+    setDevelopments([]);
+    if (!authToken) return;
+
+    const controller = new AbortController();
+    getDevelopments(authToken, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setDevelopments(data);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        Alert.alert(
+          "No se pudieron cargar los desarrollos",
+          error &&
+          typeof error === "object" &&
+          "message" in error &&
+          typeof error.message === "string"
+            ? error.message
+            : "Intenta de nuevo más tarde.",
+        );
+      });
+
+    return () => controller.abort();
+  }, [authToken]);
+
   const filteredDevelopments = useMemo(() => {
     const query = search.trim().toLowerCase();
 
     if (!query) {
-      return DevelopmentMocks;
+      return developments;
     }
 
-    return DevelopmentMocks.filter((development) =>
-      `${development.name} ${development.location} ${development.zone}`
-        .toLowerCase()
-        .includes(query),
+    return developments.filter((development) =>
+      [
+        development.name,
+        development.location,
+        development.zone,
+        development.neighborhoodName,
+        development.locationState,
+      ].some(
+        (value) => value?.toLowerCase().includes(query),
+      ),
     );
-  }, [search]);
+  }, [developments, search]);
   const router = useRouter();
 
   return (
@@ -46,18 +80,14 @@ export const DevelopmentListScreen = () => {
             renderItem={({ item }) => (
               <DevelopmentCard
                 development={item}
-                onPress={() =>
-                  router.push({
-                    pathname: "/developments/[developmentId]",
-                    params: {
-                      developmentId: item.id,
-                    },
-                  })
-                }
+                onPress={() => router.push({
+                  pathname: "/developments/[developmentId]",
+                  params: { developmentId: item._id },
+                })}
               />
             )}
             data={filteredDevelopments}
-            keyExtractor={(item) => item.id}
+            keyExtractor={(item) => item._id}
             ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
             contentContainerStyle={styles.listContent}
           />

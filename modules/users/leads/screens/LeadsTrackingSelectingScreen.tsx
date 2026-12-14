@@ -71,7 +71,7 @@ export const LeadsTrackingSelectingScreen = () => {
     metrics,
     isMetricsLoading,
     metricsError,
-  } = useLeadTracking({ status, origin });
+  } = useLeadTracking({ status, origin, userId: routes.userId });
 
   const operation =
     (Array.isArray(params.operation)
@@ -86,7 +86,7 @@ export const LeadsTrackingSelectingScreen = () => {
   useEffect(() => {
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
     setActionLead(null);
-  }, [status, origin, searchQuery, operation]);
+  }, [status, origin, searchQuery, operation, routes.userId]);
   useEffect(() => {
     // Local filters can hide a whole page; continue until a match or the final page.
     if (
@@ -140,7 +140,7 @@ export const LeadsTrackingSelectingScreen = () => {
             onPress={() =>
               router.canGoBack()
                 ? router.back()
-                : router.replace(routes.index as never)
+                : router.replace({ pathname: routes.index, params: routes.userParams })
             }
           >
             <icons.BackButton />
@@ -259,6 +259,7 @@ export const LeadsTrackingSelectingScreen = () => {
               router.push({
                 pathname: routes.detail,
                 params: {
+                  ...routes.userParams,
                   selectedLeadId: lead.id,
                   status,
                   ...(origin ? { origin } : {}),

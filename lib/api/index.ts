@@ -22,6 +22,7 @@ import * as agentNotion from "./endpoints/agentNotion";
 import * as activity from "./endpoints/activity";
 import * as catalog from "./endpoints/catalog";
 import * as dates from "./endpoints/dates";
+import * as developments from "./endpoints/developments";
 import * as leads from "./endpoints/leads";
 import * as mail from "./endpoints/mail";
 import * as pdfReports from "./endpoints/pdfReports";
@@ -33,11 +34,22 @@ export const api = {
   auth,
   catalog,
   dates,
+  developments,
   leads,
   mail,
   pdfReports,
   properties,
 } as const;
+
+export {
+  getDevelopments,
+  getSelectedDevelopment,
+  type fullDevelopmentDTO,
+  type fullModelDTO,
+  type imagesDTO,
+  type modelInDevelopmentDTO,
+  type shortDevelopmentDTO,
+} from "./endpoints/developments";
 
 export {
   activateAgentNotion,
@@ -115,6 +127,7 @@ export {
   deleteBackendLeadV2Records,
   getLeadPage,
   getLeadsMetrics,
+  getLeadUsers,
   type LeadPage,
   type LeadPageFilters,
   getBackendLeadV2Followings,

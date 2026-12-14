@@ -3,7 +3,7 @@ import { useFocusEffect, useNavigation } from "expo-router";
 
 // Direct links must have the same predecessors as navigation from Seguimiento.
 export function useTrackingHistory(
-  screen: "selecting" | "detail" | "followups" | "full-followups",
+  screen: "selecting" | "detail" | "followups",
 ) {
   const navigation = useNavigation();
   useFocusEffect(
@@ -16,9 +16,9 @@ export function useTrackingHistory(
         string,
         string | undefined
       >;
-      const names = ["index"];
+      const names = params.userId ? ["index", "overview"] : ["index"];
       if (screen !== "selecting" && params.status) names.push("selecting");
-      if (screen === "followups" || screen === "full-followups") names.push("detail");
+      if (screen === "followups") names.push("detail");
       names.push(screen);
       const existing = state.routes
         .slice(0, state.index + 1)
@@ -33,6 +33,8 @@ export function useTrackingHistory(
             params:
               name === "index"
                 ? undefined
+                : name === "overview"
+                ? { userId: params.userId, userName: params.userName }
                 : {
                     ...params,
                     selectedLeadId: params.selectedLeadId || params.leadId,

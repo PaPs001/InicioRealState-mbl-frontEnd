@@ -5,7 +5,6 @@ import { generalColors, textColor } from "@/theme";
 export const styles = StyleSheet.create({
   cardContainer: {
     width: "100%",
-    minHeight: 100,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: generalColors.borderSoft,
@@ -13,16 +12,14 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     overflow: 'hidden',
     gap: 4,
-    marginBottom: 10,
   },
   imageContainer:{
     flex: 1,
   },
   imageCard:{
-    width: '100%',
-    height: '100%',
-    borderRadius: 12
-
+    ...StyleSheet.absoluteFill,
+    borderTopRightRadius: 12,
+    borderBottomRightRadius: 12,
   },
   informationContainer:{
     flex: 1,

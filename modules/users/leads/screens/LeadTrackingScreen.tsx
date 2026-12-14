@@ -44,9 +44,12 @@ export const LeadTrackingScreen = () => {
   const {
     leads: records, isLoading, error, reload, metrics, isMetricsLoading, metricsError,
     haveOtherPage, isLoadingMore, loadMore, loadMoreError,
-  } = useLeadTracking({ loadLeads: isSearching });
+  } = useLeadTracking({ loadLeads: isSearching, userId: routes.userId });
   const {
     createLeadError,
+    duplicateCheck,
+    editCreateLead,
+    confirmCreateLead,
     createLeadForm,
     isCreatingLead,
     isCreateLeadModalOpen,
@@ -57,6 +60,12 @@ export const LeadTrackingScreen = () => {
   } = useCreateLead({ mode: routes.mode, onCreated: reload });
   
   const [operationFilter, setOperationFilter] = useState<"all" | "rent" | "sale">("all")
+  useEffect(() => {
+    setSearchQuery("");
+    setIsSearchOpen(false);
+    setActionLead(null);
+    setOperationFilter("all");
+  }, [routes.userId]);
   
   const filteredRecords = records.filter((lead) => {
     return operationFilter === "all" || lead.operation === operationFilter
@@ -86,7 +95,7 @@ export const LeadTrackingScreen = () => {
   const openStatus = (status: string) =>
     router.push({
       pathname: routes.selecting,
-      params: { status, operation: operationFilter },
+      params: { ...routes.userParams, status, operation: operationFilter },
     });
 
   return (
@@ -115,12 +124,21 @@ export const LeadTrackingScreen = () => {
           <RefreshControl refreshing={isLoading || isMetricsLoading} onRefresh={reload} />
         }
       >
-        <logos.irsPrincipal style={styles.logoContainer} />
+        <View style={{ minHeight: 52, justifyContent: "center" }}>
+          <logos.irsPrincipal style={styles.logoContainer} />
+          {routes.userId ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Volver a usuarios"
+              style={{ position: "absolute", left: 0, width: 48, height: 48, alignItems: "center", justifyContent: "center" }}
+              onPress={() => router.canGoBack() ? router.back() : router.replace(routes.entry)}>
+              <icons.BackButton />
+            </Pressable>
+          ) : null}
+        </View>
         <View style={styles.headerContainer}>
           <View style={styles.titleContainer}>
             <Text style={styles.titleText}>Seguimiento de Leads</Text>
             <Text style={styles.subtitleText}>
-              Gestiona y da seguimiento de tus prospectos
+              {routes.userId ? `Seguimiento de ${routes.userName || "usuario seleccionado"}` : "Gestiona y da seguimiento de tus prospectos"}
             </Text>
           </View>
           <View
@@ -191,6 +209,7 @@ export const LeadTrackingScreen = () => {
                       router.push({
                         pathname: routes.detail,
                         params: {
+                          ...routes.userParams,
                           selectedLeadId: lead.id,
                           status: isUnclassifiedTrackingLead(lead)
                             ? "unclassified"
@@ -520,16 +539,33 @@ export const LeadTrackingScreen = () => {
           onChanged={reload}
         />
       ) : null}
-      <Pressable
+      {!routes.userId ? <Pressable
         style={styles.createLeadButton}
         accessibilityRole="button"
         accessibilityLabel="Crear nuevo lead"
         onPress={openCreateLeadModal}
       >
         <Plus stroke={"#fff"}/>
-      </Pressable>
+      </Pressable> : null}
 
       <LeadCreateModal
+        duplicateCheck={duplicateCheck}
+        onEdit={editCreateLead}
+        onConfirmDuplicate={confirmCreateLead}
+        onUseDuplicateLead={(candidate) => {
+          if (isCreatingLead || !candidate.id) return;
+          closeCreateLeadModal();
+          router.push({
+            pathname: routes.detail,
+            params: {
+              ...routes.userParams,
+              selectedLeadId: candidate.id,
+              status: candidate.status || "unclassified",
+              operation: operationFilter,
+              trackingOpenedAt: String(Date.now()),
+            },
+          });
+        }}
         createError={createLeadError}
         form={createLeadForm}
         isCreating={isCreatingLead}

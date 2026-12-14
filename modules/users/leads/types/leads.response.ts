@@ -43,11 +43,12 @@ export type ProfilePhotoResponse = {
 };
 
 export interface UsersInformationResponse {
-  email: string;
+  _id: string;
+  email: string | null;
   name: string;
-  phone: string;
-  country: string;
-  files: ProfilePhotoResponse;
+  phone: string | null;
+  country: string | null;
+  files?: { profilephoto?: PhotoResponse | null } | null;
 }
 
 export interface MetricDataResponse {

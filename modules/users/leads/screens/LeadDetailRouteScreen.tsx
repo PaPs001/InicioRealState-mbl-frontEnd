@@ -15,7 +15,7 @@ export default function LeadDetailRouteScreen() {
   const goBack = () =>
     router.canGoBack()
       ? router.back()
-      : router.replace(routes.index as never);
+      : router.replace({ pathname: routes.index, params: routes.userParams });
   const lead = flow.lead;
   return (
     <SafeAreaView
@@ -33,17 +33,7 @@ export default function LeadDetailRouteScreen() {
             pathname: routes.followups,
             params: {
               leadId: lead.id,
-              selectedLeadId: lead.id,
-              leadName: lead.name,
-              status,
-              origin: getParamValue(params.origin),
-              operation: getParamValue(params.operation),
-            },
-          })}
-          onViewFullFollowUps={() => router.push({
-            pathname: routes.fullFollowups,
-            params: {
-              leadId: lead.id,
+              ...routes.userParams,
               selectedLeadId: lead.id,
               leadName: lead.name,
               status,

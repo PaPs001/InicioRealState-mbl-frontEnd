@@ -8,7 +8,7 @@ const ANDROID_ACTION_VIEW = "android.intent.action.VIEW";
 const ANDROID_FLAG_GRANT_READ_URI_PERMISSION = 1;
 const DIRECT_REPORT_ENDPOINT = "/reports/property-list";
 const SINGLE_REPORT_ENDPOINT = "/generate-pdf-single";
-const PROPERTY_IMAGE = "/generate-image-single";
+const PROPERTY_IMAGE = "/flyer-templates/generate-image";
 
 export type PdfReportAgentName =
   | "AlexaDiaz"
@@ -368,12 +368,17 @@ export async function openFileWithIntent(uri: string, contentType: string) {
 export async function createPropertyImageToSend(
   token: string | undefined | null,
   propertyId: string,
+  userPhone: string,
 ): Promise<TemporaryPdfReport> {
+  if (!userPhone.trim()) {
+    throw new Error("Agrega un teléfono a tu perfil para generar el flyer.");
+  }
+
   const response = await fetchWithAuthRetry(API_URLS.CORE, PROPERTY_IMAGE, {
     method: "POST",
-    headers: getCoreApiHeaders(token, "image/png"),
+    headers: getCoreApiHeaders(token, "image/jpeg"),
     token,
-    body: JSON.stringify({propertyId}),
+    body: JSON.stringify({ propertyId, userPhone: userPhone.trim() }),
   });
 
   if (!response.ok) {
@@ -381,9 +386,9 @@ export async function createPropertyImageToSend(
   }
 
   const arrayBuffer = await response.arrayBuffer();
-  const contentType = response.headers.get("content-type") || "image/png";
+  const contentType = response.headers.get("content-type") || "image/jpeg";
 
-  const extension = "png";
+  const extension = "jpg";
 
   const fileName = getFilenameFromContentDisposition(
     response.headers.get("content-disposition"),

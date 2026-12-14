@@ -30,6 +30,7 @@ type Services = {
   getLeadsMetrics: (
     token: string,
     signal?: AbortSignal,
+    userId?: string,
   ) => Promise<MetricData>;
 };
 const emptyList = {
@@ -61,7 +62,7 @@ export class LeadTrackingStore {
   ) {}
 
   private listKey(query: Query) {
-    return JSON.stringify(["leads", query.status ?? "", query.origin ?? ""]);
+    return JSON.stringify(["leads", query.userId ?? "", query.status ?? "", query.origin ?? ""]);
   }
 
   getSnapshot = () => this.snapshot;
@@ -109,9 +110,9 @@ export class LeadTrackingStore {
     });
     if (!query?.loadLeads || !query.token) return;
     try {
-      const { status, origin, token } = query;
+      const { status, origin, userId, token } = query;
       const page = await this.cache.get(this.listKey(query), () =>
-        this.services.getLeadPage({ status, origin }, token),
+        this.services.getLeadPage({ status, origin, userId }, token),
       );
       if (controller.signal.aborted) return;
       this.update({
@@ -145,10 +146,10 @@ export class LeadTrackingStore {
     this.listController = controller;
     this.update({ isLoadingMore: true, loadMoreError: null });
     try {
-      const { status, origin, token } = query;
+      const { status, origin, userId, token } = query;
       const page = await this.cache.get(
-        JSON.stringify(["page", query.status ?? "", query.origin ?? "", nextCursor]),
-        () => this.services.getLeadPage({ status, origin, cursor: nextCursor }, token),
+        JSON.stringify(["page", query.userId ?? "", query.status ?? "", query.origin ?? "", nextCursor]),
+        () => this.services.getLeadPage({ status, origin, userId, cursor: nextCursor }, token),
       );
       if (controller.signal.aborted) return;
       if (page.haveOtherPage && page.nextCursor === nextCursor) {
@@ -190,7 +191,7 @@ export class LeadTrackingStore {
       isMetricsLoading: !!query?.token,
     });
     if (!query?.token) return;
-    if (!query.metricsAgentName) {
+    if (!query.metricsAgentName && !query.userId) {
       this.update({
         isMetricsLoading: false,
         metricsError: "No se identificó al agente para consultar sus métricas.",
@@ -200,8 +201,8 @@ export class LeadTrackingStore {
     try {
       const { token } = query;
       const metrics = await this.cache.get(
-        "metrics",
-        () => this.services.getLeadsMetrics(token),
+        JSON.stringify(["metrics", query.userId ?? ""]),
+        () => this.services.getLeadsMetrics(token, undefined, query.userId),
       );
       if (!controller.signal.aborted)
         this.update({ metrics, isMetricsLoading: false });

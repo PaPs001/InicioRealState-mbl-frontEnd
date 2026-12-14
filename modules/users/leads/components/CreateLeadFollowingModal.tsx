@@ -79,6 +79,7 @@ export function CreateLeadFollowingModal({
         leadId,
         {
           text,
+          entryType: "note",
           contactDate: new Date().toISOString(),
           contactType: "app",
           image: selectedImage,

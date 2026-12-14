@@ -24,6 +24,8 @@ import {
   type LeadV2CreateForm,
 } from "@/modules/users/leads/types";
 import { AppModal } from "@/components/AppModal";
+import { AppointmentDuplicateScreen } from "@/modules/users/main/components/AppointmentDuplicateScreen";
+import type { DuplicateCheckResult, DuplicateLeadCandidate } from "@/lib/api";
 import { LEAD_TRACKING_STATUSES } from "@/modules/users/leads/constants/lead-tracking-statuses";
 import { LEAD_ORIGINS } from "@/modules/users/leads/constants/lead-origins";
 const leadOperationOptions = [
@@ -32,6 +34,10 @@ const leadOperationOptions = [
 ] as const;
 
 type LeadCreateModalProps = {
+  duplicateCheck: DuplicateCheckResult | null;
+  onEdit: () => void;
+  onConfirmDuplicate: () => void;
+  onUseDuplicateLead: (candidate: DuplicateLeadCandidate) => void;
   createError: string | null;
   form: LeadV2CreateForm;
   isCreating: boolean;
@@ -42,6 +48,10 @@ type LeadCreateModalProps = {
 };
 
 export function LeadCreateModal({
+  duplicateCheck,
+  onEdit,
+  onConfirmDuplicate,
+  onUseDuplicateLead,
   createError,
   form,
   isCreating,
@@ -65,6 +75,13 @@ export function LeadCreateModal({
     if (!visible) setIsPropertySelectorOpen(false);
   }, [visible]);
 
+  useEffect(() => {
+    if (duplicateCheck) {
+      Keyboard.dismiss();
+      setIsPropertySelectorOpen(false);
+    }
+  }, [duplicateCheck]);
+
   const handleClose = () => {
     if (isCreating) return;
     Keyboard.dismiss();
@@ -77,15 +94,15 @@ export function LeadCreateModal({
       onClose={handleClose}
       closeDisabled={isCreating}
       title={
-        isPropertySelectorOpen ? "Seleccionar propiedad" : "Agregar Nuevo Lead"
+        duplicateCheck ? "Posibles coincidencias" : isPropertySelectorOpen ? "Seleccionar propiedad" : "Agregar Nuevo Lead"
       }
       subtitle={
-        isPropertySelectorOpen ? undefined : "Creacion de lead de renta o venta"
+        duplicateCheck || isPropertySelectorOpen ? undefined : "Creacion de lead de renta o venta"
       }
       animationType="slide"
       showCloseButton={!isPropertySelectorOpen}
       onBack={
-        isPropertySelectorOpen
+        duplicateCheck ? () => { if (!isCreating) onEdit(); } : isPropertySelectorOpen
           ? () => setIsPropertySelectorOpen(false)
           : undefined
       }
@@ -98,31 +115,40 @@ export function LeadCreateModal({
           <View style={styles.footerButtons}>
             <TouchableOpacity
               style={styles.cancelLeadButton}
-              onPress={handleClose}
+              onPress={duplicateCheck ? onEdit : handleClose}
               disabled={isCreating}
               activeOpacity={0.85}
               accessibilityRole="button"
             >
-              <Text style={styles.cancelLeadButtonText}>Cancelar</Text>
+              <Text style={styles.cancelLeadButtonText}>{duplicateCheck ? "Editar datos" : "Cancelar"}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.createLeadButton,
-                (!isFormValid || isCreating) && styles.createLeadButtonDisabled,
+                ((!duplicateCheck && !isFormValid) || isCreating) && styles.createLeadButtonDisabled,
               ]}
               activeOpacity={0.85}
-              disabled={isCreating || !isFormValid}
-              onPress={onSubmit}
+              disabled={isCreating || (!duplicateCheck && !isFormValid)}
+              onPress={duplicateCheck ? onConfirmDuplicate : onSubmit}
             >
               <Text style={styles.createLeadButtonText}>
-                {isCreating ? "Guardando..." : "Guardar lead"}
+                {isCreating ? "Guardando..." : duplicateCheck ? "Omitir y crear nuevo" : "Guardar lead"}
               </Text>
             </TouchableOpacity>
           </View>
         )
       }
     >
-      {isPropertySelectorOpen ? (
+      {duplicateCheck ? (
+        <>
+          {createError ? <Text style={styles.modalErrorText}>{createError}</Text> : null}
+          <AppointmentDuplicateScreen
+            candidates={duplicateCheck.candidates}
+            isProcessing={isCreating}
+            onUseDuplicateLead={onUseDuplicateLead}
+          />
+        </>
+      ) : isPropertySelectorOpen ? (
         <AppointmentPropertySelector
           appointmentPropertyOptions={filteredAppointmentPropertyOptions}
           selectedPropertyId={form.propertyOfInterestId}

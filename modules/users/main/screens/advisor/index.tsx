@@ -41,7 +41,7 @@ export function UserDashboardScreen({ area }: UserDashboardScreenProps) {
   const areaConfig = useDashboardAreaConfig(area);
   const router = useRouter();
   const pathname = usePathname();
-  const { authToken } = useSessionDomain();
+  const { authToken, isCoordinator } = useSessionDomain();
 
   const { advisorInitials, advisorName, profileAvatarUri, profileImageUpload } =
     useDashboardProfile({ fallbackName: areaConfig.fallbackName });
@@ -111,7 +111,7 @@ export function UserDashboardScreen({ area }: UserDashboardScreenProps) {
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Mostrar acceso temporal a la propiedad"
+          accessibilityLabel="Mostrar pantallas de pruebas"
           onPress={() =>
             setIsPropertyShortcutVisible((isVisible) => !isVisible)
           }
@@ -156,13 +156,13 @@ export function UserDashboardScreen({ area }: UserDashboardScreenProps) {
             }}>
               <Text style={styles.propertyShortcutButtonText}>Abrir pantalla de seleccion de led</Text>
             </Pressable>
-            <Pressable
+            {isCoordinator ? <Pressable
               style={styles.propertyShortcutButton}
               onPress={() => {
               router.push('/userCoordinator/lead-tracking/LeadsUsers')
             }}>
-              <Text style={styles.propertyShortcutButtonText}>Abrir pantalla de usuarios por leads</Text>
-            </Pressable>
+              <Text style={styles.propertyShortcutButtonText}>Abrir usuarios de leads</Text>
+            </Pressable> : null}
             
           </View>
         ) : null}

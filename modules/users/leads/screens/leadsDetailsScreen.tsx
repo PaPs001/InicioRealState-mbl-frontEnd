@@ -16,7 +16,10 @@ import { useHideBottomNav } from "@/lib/navigation/bottom-nav-visibility";
 import { useSessionDomain } from "@/contexts/auth/use-session-domain";
 
 import type { PropertyLead } from "@/lib/types";
-import { formatLeadStatus, getLeadPropertyLabel } from "../utils/leads-principal-utils";
+import {
+  formatLeadStatus,
+  getLeadPropertyLabel,
+} from "../utils/leads-principal-utils";
 import { styles } from "./styles/LeadsDetailsScreen";
 import { BackendLeadV2FollowingRecord } from "@/lib/api";
 import { isFollowingImageAttachment } from "@/modules/users/leads/hooks/useFollowingAttachmentImage";
@@ -53,7 +56,6 @@ type LeadDetailScreenProps = {
   ) => Promise<unknown> | unknown;
   onBack: () => void;
   onViewFollowUps: () => void;
-  onViewFullFollowUps?: () => void;
   followings?: BackendLeadV2FollowingRecord[];
   followingsError?: string | null;
   isLoadingFollowings?: boolean;
@@ -67,7 +69,6 @@ export function LeadDetailScreen({
   onApplyNextAction,
   onBack,
   onViewFollowUps,
-  onViewFullFollowUps,
   followings,
   followingsError,
   isLoadingFollowings,
@@ -99,15 +100,20 @@ export function LeadDetailScreen({
     setIsNextActionModalVisible(true);
   };
 
-  const propertyName =
-    getLeadPropertyLabel(lead);
-  const statusCard = leadTrackingStatusCards.find(card => isLeadStatus(lead.status, card.title));
+  const propertyName = getLeadPropertyLabel(lead);
+  const statusCard = leadTrackingStatusCards.find((card) =>
+    isLeadStatus(lead.status, card.title),
+  );
   const statusBackground = statusCard?.color ?? "#fa7878";
-  const statusAccent = statusCard?.iconFill ?? statusCard?.iconColor ?? statusCard?.countColor ?? "#b12d2d";
+  const statusAccent =
+    statusCard?.iconFill ??
+    statusCard?.iconColor ??
+    statusCard?.countColor ??
+    "#b12d2d";
   const nextAction =
     lead.nextAction || lead.notes || "Definir siguiente accion";
   const advisorName = lead.assignedAgentName || "Sin asesor";
-  const canManageNextAction = canManageLead && Boolean(onApplyNextAction);
+  const canManageNextAction = false;
   const applyNextAction = async () => {
     const normalizedAction = nextActionInput.trim();
     const normalizedDate = normalizeDateInput(nextActionAtInput);
@@ -170,7 +176,12 @@ export function LeadDetailScreen({
         <View style={styles.rowBlock}>
           <View style={styles.informationContainer}>
             <View style={styles.headerInformationContainer}>
-              <View style={[styles.profileAvatarContainer, { backgroundColor: statusBackground }]}>
+              <View
+                style={[
+                  styles.profileAvatarContainer,
+                  { backgroundColor: statusBackground },
+                ]}
+              >
                 {lead.imageUri && (
                   <Image
                     source={{ uri: lead.imageUri }}
@@ -188,8 +199,21 @@ export function LeadDetailScreen({
                   {lead.name}
                 </Text>
                 <Text style={styles.placeLead}>{propertyName}</Text>
-                <View style={[styles.statusBar, { backgroundColor: statusBackground, borderColor: statusCard?.countColor ?? statusAccent }]}>
-                  <View style={[styles.statusDot, { backgroundColor: statusAccent }]} />
+                <View
+                  style={[
+                    styles.statusBar,
+                    {
+                      backgroundColor: statusBackground,
+                      borderColor: statusCard?.countColor ?? statusAccent,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.statusDot,
+                      { backgroundColor: statusAccent },
+                    ]}
+                  />
                   <Text style={styles.statusText}>
                     {formatLeadStatus(lead.status)}{" "}
                   </Text>
@@ -327,9 +351,11 @@ export function LeadDetailScreen({
               </Pressable>
 
               <Pressable
-                style={styles.optionButton}
+                style={[styles.optionButton, { opacity: 0.45 }]}
                 onPress={openNextActionModal}
                 disabled={!canManageNextAction}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: true }}
               >
                 <icons.ActionIcon />
                 <Text style={styles.optionText}>Cambiar acción </Text>
@@ -376,15 +402,6 @@ export function LeadDetailScreen({
           </View>*/}
           <View style={styles.informationContainer}>
             <Text>Historial de seguimiento</Text>
-            {onViewFullFollowUps ? (
-              <Pressable
-                style={styles.followingButton}
-                onPress={onViewFullFollowUps}
-                accessibilityRole="button"
-              >
-                <Text style={styles.buttonText}>Ver seguimiento completo</Text>
-              </Pressable>
-            ) : null}
             {isLoadingFollowings ? (
               <Text>Cargando seguimientos...</Text>
             ) : followingsError ? (

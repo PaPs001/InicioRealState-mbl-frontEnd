@@ -1,8 +1,6 @@
 import { textSize, platformLineHeight } from '@/theme/typography'
 import { generalColors, textColor, userColors } from "@/theme";
-import { Subtitles } from "lucide-react-native";
 import { StyleSheet } from "react-native";
-import GenericTouchable from "react-native-gesture-handler/lib/typescript/components/touchables/GenericTouchable";
 
 export const styles = StyleSheet.create({
   safeArea: {
@@ -94,8 +92,7 @@ export const styles = StyleSheet.create({
   buttonsContainer: {
     gap: 12,
     zIndex: 10,
-    position: "absolute",
-    bottom: 0,
+    flexShrink: 0,
     backgroundColor: generalColors.white,
     borderTopLeftRadius: 15,
     borderTopRightRadius: 15,
@@ -113,6 +110,7 @@ export const styles = StyleSheet.create({
   },
   buttonStyle: {
     flex: 1,
+    minWidth: 0,
     borderRadius: 15,
     borderWidth: 1,
     alignItems: "center",
@@ -123,43 +121,17 @@ export const styles = StyleSheet.create({
     paddingVertical: 8,
     minHeight: 40,
   },
-  buttonStyleBottom: {
-    width: "100%",
-    backgroundColor: userColors.adviser.primary,
-  },
   buttonText: {
     fontSize: textSize.captionSmall,
+    flexShrink: 1,
   },
 
-  followingsContainer: {
-    flex: 1,
-    minHeight: 0,
-    borderRadius: 12,
-    paddingHorizontal: 9,
-  },
   contentFollowingContainer: {
     gap: 12,
     paddingTop: 12,
-    paddingBottom: 140,
+    paddingBottom: 24,
   },
 
-  border: {
-    borderWidth: 0.5,
-    borderColor: generalColors.borderSoft,
-    borderBottomRightRadius: 12,
-    borderBottomLeftRadius: 12,
-  },
-
-  headerBlock: {
-    gap: 15,
-    paddingHorizontal: 11,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: generalColors.borderSoft,
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 12,
-    overflow: "hidden",
-  },
   cardContainer: {
     borderWidth: 1.7,
     borderColor: generalColors.borderSoft,
@@ -214,6 +186,9 @@ export const styles = StyleSheet.create({
     alignItems: 'stretch',
     gap: 5,
   },
+  alignedTimeline: { width: "92%" },
+  incomingTimeline: { alignSelf: "flex-start" },
+  outgoingTimeline: { alignSelf: "flex-end", flexDirection: "row-reverse" },
   circlesContainer: {
     position: 'relative',
     alignSelf:'stretch'
