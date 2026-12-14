@@ -25,6 +25,11 @@ import { extractAmenities } from "@/lib/utils/property-catalog";
 
 const property: SelectedPropertyMapped = {
   id: "mock-property",
+  developmentAmenities: [],
+  detailedEquipment: [],
+  titleCode: "",
+  locationURL: "",
+  developmentName: "",
   title: mockProperty.title,
   zone: mockProperty.address,
   descriptionProperty: mockProperty.description,

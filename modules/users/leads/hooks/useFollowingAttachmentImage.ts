@@ -56,6 +56,13 @@ export function useFollowingAttachmentImage({
   }
 }
 
+export async function loadFollowingImagePreview({ attachment, followingId, index, leadId, token }: UseFollowingAttachmentImageParams) {
+  const remoteUri = getFollowingAttachmentImageUrl(leadId, attachment)
+  if (!remoteUri) throw new Error('La imagen no tiene una ruta disponible.')
+  const uri = await cacheFollowingAttachmentImage(remoteUri, token, attachment, followingId, index)
+  return { uri, title: attachment.filename || `Imagen ${index + 1}` }
+}
+
 export function isFollowingImageAttachment(attachment: FollowingAttachment) {
   if (!attachment.url && !attachment.storageKey) return false
   const mime = attachment.mime?.toLowerCase() || ''

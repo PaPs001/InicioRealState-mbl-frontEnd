@@ -5,7 +5,8 @@ import * as Sharing from "expo-sharing";
 import { Alert, Linking, Platform } from "react-native";
 
 export function usePropertyCatalogImage(propertyId: string | undefined) {
-  const { authToken } = useSessionDomain();
+  const { authToken, currentUser } = useSessionDomain();
+  const userPhone = currentUser?.phone ?? "";
 
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const imageGenerationLock = useRef<boolean>(isGeneratingImage);
@@ -24,6 +25,7 @@ export function usePropertyCatalogImage(propertyId: string | undefined) {
         const generatedImage = await createPropertyImageToSend(
           authToken,
           propertyId,
+          userPhone,
         );
 
         if (!generatedImage.localUri) {
@@ -35,8 +37,8 @@ export function usePropertyCatalogImage(propertyId: string | undefined) {
           await Linking.openURL(generatedImage.localUri);
         } else {
           await Sharing.shareAsync(generatedImage.localUri, {
-            mimeType: "image/png",
-            UTI: "public.png",
+            mimeType: generatedImage.contentType,
+            UTI: "public.jpeg",
             dialogTitle: "Compartir flyer de la propiedad",
           });
         }
@@ -52,7 +54,7 @@ export function usePropertyCatalogImage(propertyId: string | undefined) {
         setIsGeneratingImage(false);
       }
     }
-  }, [propertyId, authToken]);
+  }, [propertyId, authToken, userPhone]);
 
   return {
     setIsGeneratingImage,

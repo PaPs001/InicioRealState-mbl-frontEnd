@@ -16,7 +16,7 @@ export function useTrackingHistory(
         string,
         string | undefined
       >;
-      const names = ["index"];
+      const names = params.userId ? ["index", "overview"] : ["index"];
       if (screen !== "selecting" && params.status) names.push("selecting");
       if (screen === "followups") names.push("detail");
       names.push(screen);
@@ -33,6 +33,8 @@ export function useTrackingHistory(
             params:
               name === "index"
                 ? undefined
+                : name === "overview"
+                ? { userId: params.userId, userName: params.userName }
                 : {
                     ...params,
                     selectedLeadId: params.selectedLeadId || params.leadId,

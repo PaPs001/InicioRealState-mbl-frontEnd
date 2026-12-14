@@ -1,14 +1,14 @@
 import { View, Pressable, Image, Text, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { icons } from "@/assets";
-import { DevelopmentMockData } from "../../developmentMockData";
+import type { DevelopmentModel } from "../../types/Development/development.model";
 import { styles } from "../styles/ModelSelected.styles";
 import { useEffect, useState } from "react";
 import { BlurView } from "expo-blur";
 import { ImagePreviewModal } from "../../components/ImagePreviewModal";
 type ModelSelectedProps = {
   onBack?: () => void;
-  modelData: DevelopmentMockData;
+  modelData: DevelopmentModel;
   ubication: string;
 };
 
@@ -38,7 +38,7 @@ export const ModelSelected = ({
         contentContainerStyle={styles.container}
       >
         <Pressable onPress={onBack}>
-          <icons.BackButton height={iconHeight} width={iconWidth}/>
+          <icons.BackButton height={iconHeight} width={iconWidth} />
         </Pressable>
         <View style={styles.headerContainer}>
           <View
@@ -68,16 +68,24 @@ export const ModelSelected = ({
               </Text>
             </View>
           </View>
+          {modelData.view ? (
+            <Text style={styles.ubicationText}>{modelData.view}</Text>
+          ) : null}
+          {modelData.status ? (
+            <Text style={styles.ubicationText}>{modelData.status}</Text>
+          ) : null}
           <View style={styles.ubicationContainer}>
             <icons.Place />
             <Text style={styles.ubicationText}>{ubication}</Text>
           </View>
         </View>
         <View style={styles.roulleteContainer}>
-          <Image
-            source={{ uri: selectedImage }}
-            style={styles.principalImage}
-          />
+          {selectedImage ? (
+            <Image
+              source={{ uri: selectedImage }}
+              style={styles.principalImage}
+            />
+          ) : null}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -167,7 +175,7 @@ export const ModelSelected = ({
               numberOfLines={1}
               style={styles.contentNumberText}
             >
-              {modelData.area} m2
+              {modelData.area}
             </Text>
             <Text
               adjustsFontSizeToFit
@@ -181,8 +189,8 @@ export const ModelSelected = ({
         <View style={styles.addedContainer}>
           <Text style={styles.sectionTitle}>Incluye</Text>
           <View style={styles.addedAmenitiesContainer}>
-            {modelData.has.map((things) => (
-              <View style={styles.amenitieObject}>
+            {modelData.has.map((things, index) => (
+              <View style={styles.amenitieObject} key={`${things}-${index}`}>
                 <icons.ActionIcon />
                 <Text
                   adjustsFontSizeToFit

@@ -1,23 +1,18 @@
-import { Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 
-import { DevelopmentMocks, DevelopmentMockData } from "@/modules/users/properties/developmentMockData";
+import { useSelectedDevelopment } from "@/modules/users/properties/hooks/useSelectedDevelopment";
 import { SelectedDevelopments } from "@/modules/users/properties/screens/DevelopmentsScreens/SelectedDevelopment";
 
 export default function DevelopmentDetailRoute() {
   const { developmentId } = useLocalSearchParams<{
-    developmentId: string;
+    developmentId: string | string[];
   }>();
 
-  const development = DevelopmentMocks.find(
-    (item) => item.id === developmentId,
-  );
+  const id = Array.isArray(developmentId) ? developmentId[0] : developmentId;
+  const { data, isLoading, error } = useSelectedDevelopment(id);
 
-  const developmentModels = DevelopmentMockData.filter(
-    (model) => model.developmentId === developmentId
-  )
-
-  if (!development) {
+  if (isLoading || error || !data) {
     return (
       <View
         style={{
@@ -27,8 +22,10 @@ export default function DevelopmentDetailRoute() {
           gap: 16,
         }}
       >
-        <Text>No se encontro el desarrollo</Text>
-        <Pressable>
+        {isLoading ? <ActivityIndicator /> : (
+          <Text>{error ?? "No se encontró el desarrollo"}</Text>
+        )}
+        <Pressable onPress={() => router.back()}>
           <Text>Regresar</Text>
         </Pressable>
       </View>
@@ -37,9 +34,10 @@ export default function DevelopmentDetailRoute() {
 
   return (
     <SelectedDevelopments
-      developmentData={development}
+      key={id}
+      developmentData={data.development}
       onPress={() => router.back()}
-      developmentModel={developmentModels}
+      developmentModel={data.models}
     />
   );
 }

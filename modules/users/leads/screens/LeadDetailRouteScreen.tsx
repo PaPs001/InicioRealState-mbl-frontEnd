@@ -5,22 +5,18 @@ import { useLeadDetail } from "../hooks/useLeadDetail";
 import { getParamValue } from "../utils/leads-principal-utils";
 import { LeadDetailScreen } from "./leadsDetailsScreen";
 import { useLeadTrackingRoutes } from "../hooks/useLeadTrackingRoutes";
-import { LoadingOverlay } from "@/components/LoadingOverlay";
 
 export default function LeadDetailRouteScreen() {
   const routes = useLeadTrackingRoutes();
   const params = useLocalSearchParams<{ selectedLeadId?: string | string[]; status?: string | string[]; origin?: string | string[]; operation?: string | string[] }>();
   const leadId = getParamValue(params.selectedLeadId);
   const status = getParamValue(params.status) || undefined;
-  const flow = useLeadDetail(leadId, status);
+  const flow = useLeadDetail(leadId);
   const goBack = () =>
     router.canGoBack()
       ? router.back()
-      : router.replace(routes.index as never);
+      : router.replace({ pathname: routes.index, params: routes.userParams });
   const lead = flow.lead;
-  if (!lead && flow.isLoading) {
-    return <LoadingOverlay visible message="Cargando información del lead..." />;
-  }
   return (
     <SafeAreaView
       edges={["left", "right", "bottom"]}
@@ -37,6 +33,7 @@ export default function LeadDetailRouteScreen() {
             pathname: routes.followups,
             params: {
               leadId: lead.id,
+              ...routes.userParams,
               selectedLeadId: lead.id,
               leadName: lead.name,
               status,
@@ -58,10 +55,12 @@ export default function LeadDetailRouteScreen() {
             gap: 16,
           }}
         >
-              <Text>{flow.error || "No se encontró el lead."}</Text>
+              <Text>{flow.isLoading ? "Cargando lead..." : flow.error || "No se encontró el lead."}</Text>
+              {!flow.isLoading && (
               <Pressable onPress={() => void flow.reloadLead()}>
                 <Text>Reintentar</Text>
               </Pressable>
+              )}
           <Pressable onPress={goBack}>
             <Text>Volver</Text>
           </Pressable>

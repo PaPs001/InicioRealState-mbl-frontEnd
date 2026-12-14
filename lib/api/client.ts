@@ -171,7 +171,7 @@ export function setAuthTokenRefreshHandler(handler: AuthTokenRefreshHandler | nu
   }
 }
 
-async function refreshAuthTokenOnce(expiredToken?: string | null): Promise<string | null> {
+export async function refreshAuthTokenOnce(expiredToken?: string | null): Promise<string | null> {
   if (expiredToken && expiredToken === lastRefreshInputToken && lastRefreshOutputToken) {
     return lastRefreshOutputToken
   }

@@ -1,5 +1,49 @@
 import { StyleSheet } from "react-native";
+import { generalColors, textSize } from "@/theme";
 
-export const style = StyleSheet.create({
-    
-})
+export const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: generalColors.background },
+  logoWrap: { marginHorizontal: 12, minHeight: 52, alignItems: "center", justifyContent: "center" },
+  backButton: { position: "absolute", left: 0, width: 48, height: 48, justifyContent: "center", alignItems: "center", zIndex: 1 },
+  header: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16, gap: 6 },
+  title: { fontSize: textSize.heading, fontWeight: "700", color: "#17382f" },
+  subtitle: { fontSize: textSize.bodySmall, color: "#64716d" },
+  search: { marginHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderWidth: 1, borderColor: "#d4ddd7", borderRadius: 12, backgroundColor: "#fff" },
+  searchInput: { flex: 1, minWidth: 0, minHeight: 48, color: "#17382f", fontSize: textSize.bodySmall },
+  ownLeadsCard: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 16,
+    minHeight: 72,
+    borderWidth: 1,
+    borderColor: "#c4d1ca",
+    borderRadius: 14,
+    backgroundColor: "#e2ede5",
+  },
+  ownLeadsDetails: { flex: 1, minWidth: 0, gap: 4 },
+  ownLeadsTitle: { fontSize: textSize.body, fontWeight: "700", color: "#003129" },
+  ownLeadsSubtitle: { fontSize: textSize.caption, color: "#64716d" },
+  ownLeadsArrow: { fontSize: textSize.title, color: "#003129" },
+  ownLeadsPressed: { opacity: 0.8 },
+  ownLeadsDisabled: { opacity: 0.4 },
+  count: { marginHorizontal: 16, marginTop: 12, marginBottom: 8, fontSize: textSize.caption, color: "#64716d" },
+  list: { flex: 1 },
+  listContent: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 96, gap: 12 },
+  card: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderWidth: 1, borderColor: "#d4ddd7", borderRadius: 14, backgroundColor: "#fff" },
+  avatar: { width: 62, height: 62, borderRadius: 31, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "#e2ede5" },
+  photo: { width: "100%", height: "100%" },
+  initials: { color: "#003129", fontSize: textSize.title, fontWeight: "700" },
+  details: { flex: 1, minWidth: 0, gap: 7 },
+  name: { color: "#17382f", fontSize: textSize.subtitle, fontWeight: "600" },
+  contact: { flexDirection: "row", alignItems: "center", gap: 6 },
+  contactText: { flexShrink: 1, color: "#64716d", fontSize: textSize.bodySmall },
+  state: { flex: 1, minHeight: 180, padding: 24, alignItems: "center", justifyContent: "center", gap: 12 },
+  stateText: { fontSize: textSize.body, color: "#64716d", textAlign: "center" },
+  feedback: { marginHorizontal: 16, marginBottom: 12, gap: 8 },
+  errorText: { color: "#9f3030", fontSize: textSize.bodySmall },
+  retry: { color: "#003129", fontSize: textSize.body, fontWeight: "600", paddingVertical: 8 },
+  userMetricsLink: { color: "#003129", fontSize: textSize.caption, fontWeight: "600" },
+});

@@ -23,7 +23,7 @@ import { getLeadPropertyLabel } from "../utils/leads-principal-utils";
 import { useLeadTracking } from "../hooks/useLeadTracking";
 import { useLeadTrackingRoutes } from "../hooks/useLeadTrackingRoutes";
 import { searchTrackingLeadsByName } from "../utils/lead-tracking";
-import { LEAD_ORIGINS, getLeadOrigin } from "../constants/lead-origins";
+import { LEAD_ORIGINS } from "../constants/lead-origins";
 import { leadTrackingStatusCards } from "../constants/lead-tracking-layout";
 import {
   isLeadStatus,
@@ -71,7 +71,7 @@ export const LeadsTrackingSelectingScreen = () => {
     metrics,
     isMetricsLoading,
     metricsError,
-  } = useLeadTracking({ status });
+  } = useLeadTracking({ status, origin, userId: routes.userId });
 
   const operation =
     (Array.isArray(params.operation)
@@ -80,16 +80,13 @@ export const LeadsTrackingSelectingScreen = () => {
 
   const operationRecords = leads.filter(
     (lead) =>
-      (operation === "all" || lead.operation === operation) &&
-      (!origin ||
-        getLeadOrigin(lead.source) === origin ||
-        lead.source === origin),
+      operation === "all" || lead.operation === operation,
   );
   const visibleLeads = searchTrackingLeadsByName(operationRecords, searchQuery);
   useEffect(() => {
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
     setActionLead(null);
-  }, [status, origin, searchQuery, operation]);
+  }, [status, origin, searchQuery, operation, routes.userId]);
   useEffect(() => {
     // Local filters can hide a whole page; continue until a match or the final page.
     if (
@@ -143,7 +140,7 @@ export const LeadsTrackingSelectingScreen = () => {
             onPress={() =>
               router.canGoBack()
                 ? router.back()
-                : router.replace(routes.index as never)
+                : router.replace({ pathname: routes.index, params: routes.userParams })
             }
           >
             <icons.BackButton />
@@ -262,6 +259,7 @@ export const LeadsTrackingSelectingScreen = () => {
               router.push({
                 pathname: routes.detail,
                 params: {
+                  ...routes.userParams,
                   selectedLeadId: lead.id,
                   status,
                   ...(origin ? { origin } : {}),

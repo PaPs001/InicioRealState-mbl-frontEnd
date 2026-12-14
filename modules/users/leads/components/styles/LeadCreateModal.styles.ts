@@ -1,7 +1,63 @@
 import { fontScale as appFontScale, textSize, platformLineHeight } from '@/theme/typography'
 import { StyleSheet } from 'react-native'
+import { styles as appointmentStyles } from '@/modules/users/main/components/styles/appointmentCreateModal.style'
 
 export const styles = StyleSheet.create({
+  createModalContainer: {
+    height: '88%',
+  },
+  createModalContent: {
+    flex: 1,
+    minHeight: 0,
+  },
+  formSections: {
+    gap: 8,
+  },
+  operationRow: {
+    ...appointmentStyles.appointmentModeRow,
+  },
+  formScroll: {
+    flex: 1,
+  },
+  footerButtons: {
+    ...appointmentStyles.calendarButtonsSection,
+  },
+  cancelLeadButton: {
+    ...appointmentStyles.calendarCloseTab,
+  },
+  cancelLeadButtonText: {
+    ...appointmentStyles.calendarExitButtonText,
+  },
+  choiceRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  choiceField: {
+    flex: 1,
+    minWidth: 0,
+  },
+  choiceButton: {
+    ...appointmentStyles.appointmentPickerButton,
+  },
+  choiceValue: {
+    ...appointmentStyles.appointmentPickerTitle,
+    flex: 1,
+  },
+  propertyPickerCopy: {
+    ...appointmentStyles.appointmentPickerCopy,
+  },
+  propertySelectionTitle: {
+    ...appointmentStyles.appointmentPickerTitle,
+  },
+  propertyPickerMeta: {
+    ...appointmentStyles.appointmentPickerMeta,
+  },
+  choiceOptions: {
+    gap: 8,
+  },
+  choiceOption: {
+    ...appointmentStyles.appointmentPickerButton,
+  },
   emptyState: {
     minHeight: 120,
     borderRadius: 12,
@@ -74,44 +130,23 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
   },
   formField: {
-    marginBottom: 11,
   },
   formLabel: {
+    ...appointmentStyles.informationText,
     marginBottom: 5,
-    color: '#3d5a40',
-    fontSize: textSize.caption,
-    lineHeight: platformLineHeight(15),
-    fontWeight: '700',
   },
   formInput: {
-    minHeight: 43,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#d4ccc3',
-    backgroundColor: '#ffffff',
-    color: '#19191f',
-    fontSize: textSize.body,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    ...appointmentStyles.calendarTestInput,
   },
   dateSelectButton: {
-    minHeight: 43,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#d4ccc3',
-    backgroundColor: '#ffffff',
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...appointmentStyles.appointmentPickerButton,
     gap: 9,
-    paddingHorizontal: 12,
   },
   dateSelectText: {
-    color: '#19191f',
-    fontSize: textSize.body,
-    fontWeight: '600',
+    ...appointmentStyles.appointmentPickerTitle,
   },
   dateSelectPlaceholder: {
-    color: '#9a9188',
+    color: '#8d8d8d',
     fontWeight: '400',
   },
   formOptionGrid: {
@@ -292,22 +327,13 @@ export const styles = StyleSheet.create({
     fontWeight: '600',
   },
   createLeadButton: {
-    minHeight: 44,
-    borderRadius: 22,
-    backgroundColor: '#0f362b',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    marginTop: 4,
+    ...appointmentStyles.calendarTestCreateButton,
   },
   createLeadButtonDisabled: {
     backgroundColor: '#8d8783',
   },
   createLeadButtonText: {
-    color: '#ffffff',
-    fontSize: textSize.body,
-    lineHeight: platformLineHeight(18),
-    fontWeight: '800',
+    ...appointmentStyles.calendarCreateButtonText,
   },
   
 })

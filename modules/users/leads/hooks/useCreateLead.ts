@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useSessionDomain } from '@/contexts/auth/use-session-domain'
-import { createBackendLeadV2Record } from '@/lib/api'
+import { createBackendLeadV2Record, type CreateBackendLeadV2Payload, type DuplicateCheckResult } from '@/lib/api'
 import {
   emptyLeadV2CreateForm,
   isLeadV2CreateFormValid,
@@ -18,15 +18,32 @@ export function useCreateLead({ mode, onCreated }: UseCreateLeadParams) {
   const [createLeadForm, setCreateLeadForm] = useState<LeadV2CreateForm>(emptyLeadV2CreateForm)
   const [isCreatingLead, setIsCreatingLead] = useState(false)
   const [createLeadError, setCreateLeadError] = useState<string | null>(null)
+  const [duplicateCheck, setDuplicateCheck] = useState<DuplicateCheckResult | null>(null)
+  const [pendingPayload, setPendingPayload] = useState<CreateBackendLeadV2Payload | null>(null)
   const creatingRef = useRef(false)
 
+  const editCreateLead = () => {
+    if (creatingRef.current) return
+    setDuplicateCheck(null)
+    setPendingPayload(null)
+    setCreateLeadError(null)
+  }
+
   const updateCreateLeadField = (field: keyof LeadV2CreateForm, value: string) => {
-    setCreateLeadForm((current) => ({ ...current, [field]: value }))
+    if (creatingRef.current) return
+    editCreateLead()
+    setCreateLeadForm((current) => ({
+      ...current,
+      [field]: value,
+      ...(field === 'operation' && value !== current.operation
+        ? { propertyOfInterestId: '' }
+        : {}),
+    }))
     setCreateLeadError(null)
   }
 
   const openCreateLeadModal = () => {
-    setCreateLeadError(null)
+    editCreateLead()
     setIsCreateLeadModalOpen(true)
   }
 
@@ -34,11 +51,12 @@ export function useCreateLead({ mode, onCreated }: UseCreateLeadParams) {
     if (creatingRef.current) return
     setIsCreateLeadModalOpen(false)
     setCreateLeadForm(emptyLeadV2CreateForm)
-    setCreateLeadError(null)
+    editCreateLead()
   }
 
-  const submitCreateLead = async () => {
+  const submitCreateLead = async (confirmDuplicate = false) => {
     if (creatingRef.current) return
+    if (confirmDuplicate && (!duplicateCheck || !pendingPayload)) return
     if (!isLeadV2CreateFormValid(createLeadForm)) {
       setCreateLeadError('Completa todos los campos obligatorios para guardar el lead.')
       return
@@ -48,11 +66,9 @@ export function useCreateLead({ mode, onCreated }: UseCreateLeadParams) {
       return
     }
 
-    creatingRef.current = true
-    setIsCreatingLead(true)
-    setCreateLeadError(null)
-    try {
-      await createBackendLeadV2Record({
+    const payload: CreateBackendLeadV2Payload = confirmDuplicate && pendingPayload
+      ? { ...pendingPayload, confirmDuplicate: true }
+      : {
         fullName: createLeadForm.fullName,
         phone: createLeadForm.phone,
         email: createLeadForm.email,
@@ -61,10 +77,23 @@ export function useCreateLead({ mode, onCreated }: UseCreateLeadParams) {
         estimatedBudget: createLeadForm.estimatedBudget ? Number.parseInt(createLeadForm.estimatedBudget, 10) : undefined,
         origin: createLeadForm.origin,
         operation: createLeadForm.operation,
+        propertyOfInterestId: createLeadForm.propertyOfInterestId || undefined,
         statusSource: mode,
         nationality: createLeadForm.nationality
-      }, authToken)
+      }
+    creatingRef.current = true
+    setIsCreatingLead(true)
+    setCreateLeadError(null)
+    try {
+      await createBackendLeadV2Record(payload, authToken)
     } catch (error) {
+      const apiError = error as { status?: number; details?: { duplicateCheck?: DuplicateCheckResult } } | null
+      const conflict = apiError?.details?.duplicateCheck
+      if (apiError?.status === 409 && conflict && Array.isArray(conflict.candidates) && conflict.window) {
+        setDuplicateCheck(conflict)
+        setPendingPayload(payload)
+        return
+      }
       const message = error && typeof error === 'object' && 'message' in error
         ? error.message
         : undefined
@@ -81,17 +110,21 @@ export function useCreateLead({ mode, onCreated }: UseCreateLeadParams) {
 
     setIsCreateLeadModalOpen(false)
     setCreateLeadForm(emptyLeadV2CreateForm)
+    editCreateLead()
     await onCreated()
   }
 
   return {
     createLeadError,
+    duplicateCheck,
+    editCreateLead,
     createLeadForm,
     isCreatingLead,
     isCreateLeadModalOpen,
     openCreateLeadModal,
     closeCreateLeadModal,
     updateCreateLeadField,
-    submitCreateLead,
+    submitCreateLead: () => submitCreateLead(),
+    confirmCreateLead: () => submitCreateLead(true),
   }
 }
