@@ -45,11 +45,13 @@ export const PropertyListHeader = ({
         <>
           <Text style={styles.title}>Propiedades Disponibles</Text>
           <Text style={styles.subtitle}>
-            {operationMode === "rent"
-              ? "Inventario de renta"
-              : operationMode === "sale"
-                ? "Inventario de venta"
-                : "Inventario de renta y venta"}
+            {listingFilter === "developments"
+              ? "Inventario de desarrollos"
+              : operationMode === "rent"
+                ? "Inventario de renta"
+                : operationMode === "sale"
+                  ? "Inventario de venta"
+                  : "Inventario de renta y venta"}
           </Text>
         </>
       ) : null}
@@ -61,28 +63,34 @@ export const PropertyListHeader = ({
             }}
           >
             <View style={styles.filterButtonsContainer}>
-              {operationMode === "both" ? (
-                <View style={styles.filterChipContainer}>
-                  <FilterChip
-                    label="Renta"
-                    active={listingFilter === "rent"}
-                    activeColor={generalColors.rentColor}
-                    onPress={() => setListingFilter("rent")}
-                  />
-                  <FilterChip
-                    label="Venta"
-                    active={listingFilter === "sale"}
-                    activeColor={generalColors.saleColor}
-                    onPress={() => setListingFilter("sale")}
-                  />
-                  {/*<FilterChip
-                label="Desarrollos"
-                active={listingFilter === "developments"}
-                activeColor={generalColors.development}
-                onPress={() => setListingFilter("developments")}
-              />*/}
+              <View style={styles.filterChipContainer}>
+                <View style={styles.filterChipRow}>
+                  {operationMode !== "sale" && (
+                    <FilterChip
+                      label="Renta"
+                      active={listingFilter === "rent"}
+                      activeColor={generalColors.rentColor}
+                      onPress={() => setListingFilter("rent")}
+                    />
+                  )}
+                  {operationMode !== "rent" && (
+                    <FilterChip
+                      label="Venta"
+                      active={listingFilter === "sale"}
+                      activeColor={generalColors.saleColor}
+                      onPress={() => setListingFilter("sale")}
+                    />
+                  )}
                 </View>
-              ) : null}
+                <View style={styles.filterChipRow}>
+                  <FilterChip
+                    label="Desarrollos"
+                    active={listingFilter === "developments"}
+                    activeColor={generalColors.development}
+                    onPress={() => setListingFilter("developments")}
+                  />
+                </View>
+              </View>
 
               {showSearch ? (
                 <View style={styles.textInputContainer}>
@@ -90,48 +98,56 @@ export const PropertyListHeader = ({
                   <TextInput
                     value={searchQuery}
                     onChangeText={setSearchQuery}
-                    placeholder="Buscar por zona, nombre o ID"
+                    placeholder={
+                      listingFilter === "developments"
+                        ? "Buscar desarrollo o ubicación"
+                        : "Buscar por zona, nombre o ID"
+                    }
                     placeholderTextColor={"#717171"}
                     style={styles.searchInput}
                   />
                 </View>
               ) : null}
 
-              <View style={styles.controlRow}>
-                <Pressable
-                  style={styles.controlButton}
-                  onPress={() => setIsFiltersVisible(true)}
-                >
-                  <SlidersHorizontal size={13} color={"#0c6740"} />
-                  <Text style={styles.toggleText}>Filtros</Text>
-                  {activeAdvancedFilterCount > 0 ? (
-                    <View style={styles.filterBadge}>
-                      <Text style={styles.filterBadgeText}>
-                        {activeAdvancedFilterCount}
-                      </Text>
-                    </View>
-                  ) : null}
-                </Pressable>
-                {showSort ? (
+              {listingFilter !== "developments" && (
+                <View style={styles.controlRow}>
                   <Pressable
                     style={styles.controlButton}
-                    onPress={() => setIsSortVisible(true)}
+                    onPress={() => setIsFiltersVisible(true)}
                   >
-                    <Text style={styles.toggleText}>
-                      {getSortLabel(sortOption)}
-                    </Text>
-                    <ChevronDown size={15} color={"#0c6740"} />
+                    <SlidersHorizontal size={13} color={"#0c6740"} />
+                    <Text style={styles.toggleText}>Filtros</Text>
+                    {activeAdvancedFilterCount > 0 ? (
+                      <View style={styles.filterBadge}>
+                        <Text style={styles.filterBadgeText}>
+                          {activeAdvancedFilterCount}
+                        </Text>
+                      </View>
+                    ) : null}
                   </Pressable>
-                ) : null}
-              </View>
+                  {showSort ? (
+                    <Pressable
+                      style={styles.controlButton}
+                      onPress={() => setIsSortVisible(true)}
+                    >
+                      <Text style={styles.toggleText}>
+                        {getSortLabel(sortOption)}
+                      </Text>
+                      <ChevronDown size={15} color={"#0c6740"} />
+                    </Pressable>
+                  ) : null}
+                </View>
+              )}
             </View>
           </View>
         ) : null}
         {canUsePdfExporter ? (
-          <View style={{
-            flex: 1.5,  
-            //backgroundColor: 'yellow'
-          }}>
+          <View
+            style={{
+              flex: 1.5,
+              //backgroundColor: 'yellow'
+            }}
+          >
             <ExportPdfPanel controller={controller} />
           </View>
         ) : null}
@@ -153,6 +169,8 @@ function FilterChip({
 }) {
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
       style={[
         styles.filterChip,
         active && styles.filterChipActive,
@@ -161,6 +179,8 @@ function FilterChip({
       onPress={onPress}
     >
       <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
         style={[styles.filterChipText, active && styles.filterChipTextActive]}
       >
         {label}
@@ -171,9 +191,9 @@ function FilterChip({
 
 const styles = StyleSheet.create({
   listCanvas: {
-    width: '100%',
+    width: "100%",
     maxWidth: 440,
-    alignSelf: 'center',
+    alignSelf: "center",
     //backgroundColor: '#744b4b',
   },
   headerCanvas: {
@@ -182,7 +202,7 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "flex-start",
     justifyContent: "center",
-    paddingVertical: 10
+    paddingVertical: 10,
   },
   title: {
     color: "#3D5A40",
@@ -198,14 +218,16 @@ const styles = StyleSheet.create({
     gap: 11,
   },
   filterChipContainer: {
-    flexDirection: "row",
-    height: 38,
     borderRadius: 12,
     backgroundColor: "#fff",
     borderWidth: 0.5,
     borderColor: "#969696",
-    alignItems: "center",
+    alignItems: "stretch",
     padding: 4,
+    gap: 5,
+  },
+  filterChipRow: {
+    flexDirection: "row",
     gap: 5,
   },
   textInputContainer: {

@@ -50,8 +50,7 @@ export const styles = StyleSheet.create({
     overflow: "hidden",
   },
   image: {
-    width: "100%",
-    height: "100%",
+    ...StyleSheet.absoluteFill,
     borderRadius: 12,
   },
   secondSectionContainer: {
@@ -79,7 +78,7 @@ export const styles = StyleSheet.create({
   },
   modelsContainer: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "stretch",
     justifyContent: "center",
   },
   modelPressable: {
@@ -98,7 +97,6 @@ export const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 0.5,
     borderColor: "#E5E5E8",
-    height: 250,
     overflow: "hidden",
     paddingHorizontal: 7,
     paddingVertical: 7,
@@ -109,7 +107,7 @@ export const styles = StyleSheet.create({
   },
   modelImage: {
     height: "100%",
-    flex: 1.5,
+    flex: 1.1,
   },
   informationContainer: {
     flex: 2,
@@ -130,8 +128,9 @@ export const styles = StyleSheet.create({
   },
   contentContainer:{
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
     justifyContent: 'center',
   },
   contentBlock: {

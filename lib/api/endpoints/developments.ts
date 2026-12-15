@@ -29,7 +29,8 @@ export type modelInDevelopmentDTO = {
   modelId?: string;
   notionId?: string;
   nameModel?: string;
-  minPrice?: string;
+  minPrice?: number | null;
+  maxPrice?: number | null;
   priceModel?: number | null;
   type?: string;
   view?: string;
@@ -61,7 +62,7 @@ export type fullModelDTO = {
   developmentNotionId?: string;
   nameModel: string;
   price: number | null;
-  minPrice: string;
+  minPrice: number | null;
   type: string;
   view: string;
   status: string;

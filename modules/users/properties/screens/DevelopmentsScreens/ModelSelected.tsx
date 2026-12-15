@@ -68,12 +68,6 @@ export const ModelSelected = ({
               </Text>
             </View>
           </View>
-          {modelData.view ? (
-            <Text style={styles.ubicationText}>{modelData.view}</Text>
-          ) : null}
-          {modelData.status ? (
-            <Text style={styles.ubicationText}>{modelData.status}</Text>
-          ) : null}
           <View style={styles.ubicationContainer}>
             <icons.Place />
             <Text style={styles.ubicationText}>{ubication}</Text>

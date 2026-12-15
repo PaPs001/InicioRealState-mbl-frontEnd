@@ -35,13 +35,16 @@ export type SelectedDevelopment = DevelopmentContext & {
 export type DevelopmentModel = {
   id: string;
   name: string;
-  minPrice: string;
+  minPrice: number | null;
+  maxPrice: number | null;
   price: number | null;
   type: string;
   view: string;
   status: string;
-  rec: string;
-  bath: string;
+  rec?: number;
+  flex?: number;
+  roof?: number;
+  bath?: number;
   parking: number | null;
   area: string;
   has: string[];

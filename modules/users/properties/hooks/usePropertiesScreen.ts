@@ -107,6 +107,7 @@ export function usePropertiesScreen() {
     useState<PdfReportAgentName>("AlexaDiaz");
   const [listingFilter, setListingFilter] =
     useState<ListingFilter>(initialFilter);
+  const isDevelopments = listingFilter === "developments";
   const [isFiltersVisible, updateFiltersVisible] = useState(false);
   const [isSortVisible, setIsSortVisible] = useState(false);
   const [zoneFilter, setZoneFilter] = useState("");
@@ -134,6 +135,19 @@ export function usePropertiesScreen() {
     parking: null as number | null,
   });
   useEffect(() => {
+    if (!isDevelopments) return;
+    setIsSelectingProperties(false);
+    setSelectedPropertyIds([]);
+    setIsPdfOptionsVisible(false);
+    updateFiltersVisible(false);
+    setIsSortVisible(false);
+    setIsMapMode(false);
+    setSearchQuery("");
+    filterRequestId.current += 1;
+    setIsApplyingFilters(false);
+    setFilterError(null);
+  }, [isDevelopments]);
+  useEffect(() => {
     filterRequestId.current += 1;
     setIsApplyingFilters(false);
     setFilterError(null);
@@ -146,7 +160,7 @@ export function usePropertiesScreen() {
   );
 
   const setIsFiltersVisible = (visible: boolean) => {
-    if (isApplyingFilters) return;
+    if (isApplyingFilters || isDevelopments) return;
     if (visible) {
       setZoneFilter(appliedFilters.zone);
       setFurnishingFilter(appliedFilters.furnishing);
@@ -185,7 +199,7 @@ export function usePropertiesScreen() {
   );
 
   const applyFilters = async () => {
-    if (!authToken || isApplyingFilters) {
+    if (!authToken || isApplyingFilters || isDevelopments) {
       return;
     }
     const requestId = ++filterRequestId.current;
@@ -267,12 +281,13 @@ export function usePropertiesScreen() {
       : loadCatalogProperties(catalogRequestFilters, true);
   useFocusEffect(
     useCallback(() => {
-      if (!authToken || isAuthLoading || isMapMode) return;
+      if (!authToken || isAuthLoading || isMapMode || isDevelopments) return;
       void loadCatalogProperties(catalogRequestFilters);
     }, [
       authToken,
       isAuthLoading,
       isMapMode,
+      isDevelopments,
       catalogRequestFilters,
       loadCatalogProperties,
     ]),
@@ -370,11 +385,13 @@ export function usePropertiesScreen() {
     [],
   );
   const openPdfOptions = useCallback(() => {
-    if (!isGeneratingPdf) setIsPdfOptionsVisible(true);
-  }, [isGeneratingPdf]);
+    if (!isGeneratingPdf && !isDevelopments) setIsPdfOptionsVisible(true);
+  }, [isGeneratingPdf, isDevelopments]);
   const handleToggleSelectionMode = useCallback(
-    () => setIsSelectingProperties((value) => !value),
-    [],
+    () => {
+      if (!isDevelopments) setIsSelectingProperties((value) => !value);
+    },
+    [isDevelopments],
   );
   const handlePropertyPress = useCallback((propertyId: string) => {
     if (!propertyId || propertyNavigationLocked.current) return;
@@ -394,7 +411,7 @@ export function usePropertiesScreen() {
     async (propertyId?: string | null) => {
       const resolvedPropertyId =
         propertyId ?? selectedPropertyIds[0] ?? activePropertyId;
-      if (!resolvedPropertyId || isGeneratingPdf) return;
+      if (!resolvedPropertyId || isGeneratingPdf || isDevelopments) return;
 
       setIsGeneratingPdf(true);
       setIsPdfCleanupMode(true);
@@ -421,13 +438,14 @@ export function usePropertiesScreen() {
       activePropertyId,
       authToken,
       isGeneratingPdf,
+      isDevelopments,
       listingFilter,
       selectedPropertyIds,
     ],
   );
 
   const handleGeneratePdf = useCallback(async () => {
-    if (isGeneratingPdf) return;
+    if (isGeneratingPdf || isDevelopments) return;
     setIsPdfOptionsVisible(false);
     setIsGeneratingPdf(true);
     setIsPdfCleanupMode(true);
@@ -472,6 +490,7 @@ export function usePropertiesScreen() {
     authToken,
     currentUser?.agentPresentationKey,
     isGeneratingPdf,
+    isDevelopments,
     listingFilter,
     pdfAgentName,
     selectedPropertyIds,

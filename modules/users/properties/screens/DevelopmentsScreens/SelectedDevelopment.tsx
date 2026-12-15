@@ -43,6 +43,8 @@ export const SelectedDevelopments = ({
       />
     );
   }
+  const firstImage = developmentData.developmentGallery[0];
+  const hasMultipleImages = developmentData.developmentGallery.length > 1;
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <View style={styles.container}>
@@ -71,64 +73,68 @@ export const SelectedDevelopments = ({
             <View style={styles.ubicationContainer}>
               <icons.Place width={15} height={15} />
               <Text style={styles.ubicationText}>
-                {developmentData.location}
+                {developmentData.neighborhoodName},{" "}
+                {developmentData.locationState}
               </Text>
             </View>
-            {developmentData.sellStatus ? (
-              <Text style={styles.ubicationText}>{developmentData.sellStatus}</Text>
+            {/**{developmentData.sellStatus ? (
+              <Text style={styles.ubicationText}>
+                {developmentData.sellStatus}
+              </Text>
             ) : null}
             {developmentData.rangeRooms ? (
               <Text style={styles.ubicationText}>
                 Recámaras: {developmentData.rangeRooms}
               </Text>
-            ) : null}
+            ) : null}**/}
           </View>
           <View style={styles.firstSectionContainer}>
-            <View style={styles.descriptionContainer}>
-              <Text style={styles.titleSections}>Conoce el desarrollo</Text>
-              <Text style={styles.descriptionText}>
-                {developmentData.description}
-              </Text>
-            </View>
-            <View style={styles.imageContainer}>
-              {developmentData.image ? (
-                <Image
-                  style={styles.image}
-                  source={{ uri: developmentData.image }}
-                />
-              ) : null}
-            </View>
+            {developmentData.description ? (
+              <View style={styles.descriptionContainer}>
+                <Text style={styles.titleSections}>Conoce el desarrollo</Text>
+                <Text style={styles.descriptionText}>
+                  {developmentData.description}
+                </Text>
+              </View>
+            ) : null}
+            {firstImage ? (
+              <View style={styles.imageContainer}>
+                <Image style={styles.image} source={{ uri: firstImage.url }} />
+              </View>
+            ) : null}
           </View>
-          <View style={styles.secondSectionContainer}>
-            <Text style={styles.titleSections}>Galeria del desarrollo</Text>
-            <ScrollView
-              scrollEnabled
-              showsHorizontalScrollIndicator={false}
-              horizontal
-              contentContainerStyle={styles.galleryContainer}
-            >
-              {developmentData.developmentGallery.map((gallery, index) => (
-                <View
-                  style={styles.galleryBlock}
-                  key={`${gallery.url}-${index}`}
-                >
-                  <Image
-                    style={styles.galleryImage}
-                    source={{ uri: gallery.url }}
-                  />
-                  <View style={styles.galleryTextContainer}>
-                    <Text
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      style={styles.galleryText}
-                    >
-                      {gallery.label}
-                    </Text>
+          {hasMultipleImages && (
+            <View style={styles.secondSectionContainer}>
+              <Text style={styles.titleSections}>Galeria del desarrollo</Text>
+              <ScrollView
+                scrollEnabled
+                showsHorizontalScrollIndicator={false}
+                horizontal
+                contentContainerStyle={styles.galleryContainer}
+              >
+                {developmentData.developmentGallery.map((gallery, index) => (
+                  <View
+                    style={styles.galleryBlock}
+                    key={`${gallery.url}-${index}`}
+                  >
+                    <Image
+                      style={styles.galleryImage}
+                      source={{ uri: gallery.url }}
+                    />
+                    <View style={styles.galleryTextContainer}>
+                      <Text
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        style={styles.galleryText}
+                      >
+                        {gallery.label}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              ))}
-            </ScrollView>
-          </View>
+                ))}
+              </ScrollView>
+            </View>
+          )}
           <View style={styles.thirdSection}>
             <Text style={styles.titleSections}>Modelos disponibles</Text>
             <ScrollView
@@ -138,6 +144,16 @@ export const SelectedDevelopments = ({
             >
               {developmentModel.map((model, index) => {
                 const isSelected = selectedModelIndex === index;
+                const minPrice = model.minPrice?.toLocaleString("es-MX", {
+                  style: "currency",
+                  currency: "MXN",
+                });
+                const maxPrice = model.maxPrice?.toLocaleString("es-MX", {
+                  style: "currency",
+                  currency: "MXN",
+                });
+                const hasPriceRange =
+                  minPrice != null && maxPrice != null && minPrice !== maxPrice;
 
                 return (
                   <Pressable
@@ -166,19 +182,36 @@ export const SelectedDevelopments = ({
                     >
                       {model.name}
                     </Text>
-                    <Text
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      style={[
-                        styles.priceModelText,
-                        isSelected && {
-                          color: generalColors.white,
-                        },
-                      ]}
-                    >
-                      {model.minPrice}
-                    </Text>
-                    {model.price != null && (
+                    {model.minPrice != null && (
+                      <Text
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        style={[
+                          styles.priceModelText,
+                          isSelected && {
+                            color: generalColors.white,
+                          },
+                        ]}
+                      >
+                        {hasPriceRange ? `Desde ${minPrice}` : minPrice}
+                      </Text>
+                    )}
+                    {model.maxPrice != null &&
+                      (hasPriceRange || minPrice == null) && (
+                        <Text
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          style={[
+                            styles.priceModelText,
+                            isSelected && {
+                              color: generalColors.white,
+                            },
+                          ]}
+                        >
+                          {hasPriceRange ? `Hasta ${maxPrice}` : maxPrice}
+                        </Text>
+                      )}
+                    {/** {model.price != null && (
                       <Text
                         style={[
                           styles.priceModelText,
@@ -189,7 +222,7 @@ export const SelectedDevelopments = ({
                       >
                         ${model.price.toLocaleString("es-MX")}
                       </Text>
-                    )}
+                    )}**/}
                   </Pressable>
                 );
               })}
@@ -229,12 +262,16 @@ export const SelectedDevelopments = ({
                         </Text>
                       </View>
                     </View>
-                    {selectedModel.view ? (
-                      <Text style={styles.contentText}>{selectedModel.view}</Text>
+                    {/**{selectedModel.view ? (
+                      <Text style={styles.contentText}>
+                        {selectedModel.view}
+                      </Text>
                     ) : null}
                     {selectedModel.status ? (
-                      <Text style={styles.contentText}>{selectedModel.status}</Text>
-                    ) : null}
+                      <Text style={styles.contentText}>
+                        {selectedModel.status}
+                      </Text>
+                    ) : null}**/}
                     <View style={styles.contentContainer}>
                       {" "}
                       {/** datos de numero de habitaciones del modelo */}
@@ -307,28 +344,30 @@ export const SelectedDevelopments = ({
                         </Text>
                       </View>
                     </View>
-                    <View style={styles.addedContainer}>
-                      <Text style={styles.addedText}>Incluye</Text>
-                      <View style={styles.addedAmenitiesContainer}>
-                        {selectedModel.has.slice(0, 4).map((things) => (
-                          <View key={things} style={styles.amenitieObject}>
-                            <icons.ActionIcon />
-                            <Text
-                              adjustsFontSizeToFit
-                              numberOfLines={1}
-                              style={styles.amenitieObjectText}
-                            >
-                              {things}
+                    {selectedModel.has.length > 0 && (
+                      <View style={styles.addedContainer}>
+                        <Text style={styles.addedText}>Incluye</Text>
+                        <View style={styles.addedAmenitiesContainer}>
+                          {selectedModel.has.slice(0, 4).map((things) => (
+                            <View key={things} style={styles.amenitieObject}>
+                              <icons.ActionIcon />
+                              <Text
+                                adjustsFontSizeToFit
+                                numberOfLines={1}
+                                style={styles.amenitieObjectText}
+                              >
+                                {things}
+                              </Text>
+                            </View>
+                          ))}
+                          {selectedModel.has.length > 5 && (
+                            <Text style={styles.amenitieObjectText}>
+                              +{selectedModel.has.length - 5} amenidades más
                             </Text>
-                          </View>
-                        ))}
-                        {selectedModel.has.length > 5 && (
-                          <Text style={styles.amenitieObjectText}>
-                            +{selectedModel.has.length - 5} amenidades más
-                          </Text>
-                        )}
+                          )}
+                        </View>
                       </View>
-                    </View>
+                    )}
                   </View>
                 </Pressable>
               </View>
@@ -353,15 +392,6 @@ export const SelectedDevelopments = ({
           </View>
           <View>
             <Text style={styles.titleSections}>Ubicacion</Text>
-            <Text style={styles.ubicationText}>{developmentData.location}</Text>
-            {developmentData.neighborhoodName ? (
-              <Text style={styles.ubicationText}>
-                {developmentData.neighborhoodName}
-              </Text>
-            ) : null}
-            {developmentData.locationState ? (
-              <Text style={styles.ubicationText}>{developmentData.locationState}</Text>
-            ) : null}
           </View>
         </ScrollView>
       </View>
