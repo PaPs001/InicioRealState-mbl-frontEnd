@@ -14,10 +14,17 @@ import { styles } from "../styles/DevelopmentsListScreen";
 import { generalColors } from "@/theme";
 import { BlurView } from "expo-blur";
 
-export const DevelopmentListScreen = () => {
+export const DevelopmentListScreen = ({
+  embedded = false,
+  searchQuery,
+}: {
+  embedded?: boolean;
+  searchQuery?: string;
+} = {}) => {
   const { authToken } = useSessionDomain();
   const [developments, setDevelopments] = useState<DevelopmentCardMapped[]>([]);
-  const [search, setSearch] = useState<string>("");
+  const [localSearch, setSearch] = useState<string>("");
+  const search = searchQuery ?? localSearch;
 
   useEffect(() => {
     setDevelopments([]);
@@ -65,8 +72,7 @@ export const DevelopmentListScreen = () => {
   }, [developments, search]);
   const router = useRouter();
 
-  return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+  const content = (
       <View style={styles.container}>
         <View style={styles.developmentsContainer}>
           <FlashList
@@ -89,9 +95,12 @@ export const DevelopmentListScreen = () => {
             data={filteredDevelopments}
             keyExtractor={(item) => item._id}
             ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[
+              styles.listContent,
+              embedded && { paddingTop: 12 },
+            ]}
           />
-          <BlurView
+          {!embedded && <BlurView
             intensity={45}
             tint="light"
             experimentalBlurMethod="dimezisBlurView"
@@ -116,9 +125,13 @@ export const DevelopmentListScreen = () => {
                 <icons.FilterDev stroke={"red"} />
               </Pressable>
             </View>
-          </BlurView>
+          </BlurView>}
         </View>
       </View>
+  );
+  return embedded ? content : (
+    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+      {content}
     </SafeAreaView>
   );
 };

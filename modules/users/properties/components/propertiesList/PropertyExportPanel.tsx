@@ -17,7 +17,9 @@ export const ExportPdfPanel = ({
     handleToggleSelectionMode,
     isSelectingProperties,
     selectedPropertyIds,
+    listingFilter,
   } = controller;
+  const disabled = isGeneratingPdf || listingFilter === "developments";
   const shouldShowSinglePropertyButton = selectedPropertyIds.length === 1;
   const shouldShowNormalExportButtons = !shouldShowSinglePropertyButton;
 
@@ -32,7 +34,7 @@ export const ExportPdfPanel = ({
         flex: 1,
       }}
     >
-      <View style={styles.exportPanel}>
+      <View style={[styles.exportPanel, disabled && { opacity: 0.45 }]}>
         <View
           style={{
             gap: 6,
@@ -46,7 +48,8 @@ export const ExportPdfPanel = ({
                   ? handleGenerateSelectedPdf
                   : openPdfOptions
               }
-              disabled={isGeneratingPdf}
+              disabled={disabled}
+              accessibilityState={{ disabled }}
             >
               <Text style={styles.exportButtonSecondaryText}>
                 {isGeneratingPdf ? "Generando..." : "Generar"}
@@ -57,7 +60,8 @@ export const ExportPdfPanel = ({
             <Pressable
               style={styles.exportButtonSecondary}
               onPress={handleGenerateSelectedPdf}
-              disabled={isGeneratingPdf}
+              disabled={disabled}
+              accessibilityState={{ disabled }}
             >
               <Text style={styles.exportButtonSecondaryText}>
                 {isGeneratingPdf ? "Generando..." : "Generar"}
@@ -73,6 +77,8 @@ export const ExportPdfPanel = ({
                 : null,
             ]}
             onPress={handleToggleSelectionMode}
+            disabled={disabled}
+            accessibilityState={{ disabled }}
           >
             <Text style={styles.exportButtonPrimaryText}>
               {isSelectingProperties ? "Terminar" : "Seleccionar"}

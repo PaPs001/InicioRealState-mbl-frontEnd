@@ -42,7 +42,7 @@ export function extractBefore(
   return match ? Number(match[1]) : undefined;
 }
 
-export function parseCount(item: string | null): number | undefined {
+export function parseCount(item: string | null | undefined): number | undefined {
   if (!item) return undefined;
 
   const match = item.match(/\d+(?:[.,]\d+)?/);
@@ -53,9 +53,10 @@ export type FormattedBed = {
   bedrooms?: number;
   flex?: number;
   balcony?: number;
+  roof?: number;
 };
 
-export function formattedBed(value: string | null): FormattedBed {
+export function formattedBed(value: string | null | undefined): FormattedBed {
   if (!value) return {};
 
   const normalized = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -63,6 +64,7 @@ export function formattedBed(value: string | null): FormattedBed {
     bedrooms: extractBefore(normalized, /REC/) ?? parseCount(normalized),
     flex: extractBefore(normalized, /FLEX/) ?? (/(?:^|\+)\s*FLEX\b/i.test(normalized) ? 1 : undefined),
     balcony: extractBefore(normalized, /BALCON(?:ES)?/) ?? (/(?:^|\+)\s*BALCON(?:ES)?\b/i.test(normalized) ? 1 : undefined),
+    roof: extractBefore(normalized, /TERRAZA(?:ES)?/) ?? (/(?:^|\+)\s*TERRAZA(?:ES)?\b/i.test(normalized) ? 1 : undefined),
   };
 }
 

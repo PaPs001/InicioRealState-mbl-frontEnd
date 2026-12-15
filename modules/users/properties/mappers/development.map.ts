@@ -12,7 +12,7 @@ import type {
   DevelopmentModel,
   SelectedDevelopmentMapped,
 } from "../types/Development/development.model";
-import { formatText } from "@/lib/utils/property-catalog";
+import { formattedBed, formatText, parseCount } from "@/lib/utils/property-catalog";
 
 const text = (value: unknown): string =>
   typeof value === "string" ? value : "";
@@ -74,16 +74,20 @@ function mapImages(images?: imagesDTO[] | null): DevelopmentImage[] {
   });
 }
 function mapBaseModel(model: modelInDevelopmentDTO): DevelopmentModel {
+  const recs = formattedBed(model.recs);
   return {
     id: text(model?.modelId),
     name: text(model?.nameModel),
-    minPrice: text(model?.minPrice),
+    minPrice: number(model?.minPrice),
+    maxPrice: number(model?.maxPrice),
     price: number(model?.priceModel),
     type: text(model?.type),
     view: text(model?.view),
     status: text(model?.status),
-    rec: text(model?.recs),
-    bath: text(model?.baths),
+    rec: recs.bedrooms,
+    flex: recs.flex,
+    roof: recs.roof,
+    bath: parseCount(model?.baths),
     parking: number(model?.parkings),
     area: text(model?.surface),
     has: texts(model?.includes),

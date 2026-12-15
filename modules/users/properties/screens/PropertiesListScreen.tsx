@@ -26,6 +26,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import type { Region } from "react-native-maps";
 import { usePropertyDomain } from "@/contexts/auth/use-property-domain";
 import { PropertiesMap } from "../components/propertiesMap/PropertiesMap";
+import { DevelopmentListScreen } from "./DevelopmentsScreens/developmentsListScreen";
 
 // Set to false after previewing the footer to resume normal pagination.
 const PREVIEW_CATALOG_LOADING_FOOTER = __DEV__ && false;
@@ -39,6 +40,7 @@ const INITIAL_MAP_REGION: Region = {
 
 export const PropertiesListScreen = () => {
   const controller = usePropertiesScreen();
+  const isDevelopments = controller.listingFilter === "developments";
   const { isCatalogLoading, catalogError, catalogResetVersion } =
     usePropertyDomain();
   const [mapRegion, setMapRegion] = useState(INITIAL_MAP_REGION);
@@ -77,7 +79,19 @@ export const PropertiesListScreen = () => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {isMapMode ? (
+      {isDevelopments ? (
+        <>
+          <View style={{ paddingHorizontal: 12 }}>
+            <PropertyListHeader
+              enabledFilters
+              controller={controller}
+              canUsePdfExporter
+              showSort={false}
+            />
+          </View>
+          <DevelopmentListScreen embedded searchQuery={controller.searchQuery} />
+        </>
+      ) : isMapMode ? (
         <>
           <View
             style={{
@@ -172,7 +186,7 @@ export const PropertiesListScreen = () => {
       <PropertySortModal controller={controller} />
       <PropertyPdfOptionsModal controller={controller} />
 
-      <MapsButton
+      {!isDevelopments && <MapsButton
         onPress={() => controller.setIsMapMode(!isMapMode)}
         icon={
           isMapMode ? (
@@ -192,7 +206,7 @@ export const PropertiesListScreen = () => {
           )
         }
         label={isMapMode ? "Listado" : "Mapa"}
-      />
+      />}
     </SafeAreaView>
   );
 };
