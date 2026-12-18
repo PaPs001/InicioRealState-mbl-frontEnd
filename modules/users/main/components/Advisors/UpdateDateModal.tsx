@@ -13,7 +13,8 @@ import type {
   UpdateGoogleCalendarDatePayload,
 } from "@/lib/api";
 import type { AppointmentPreviewItem } from "@/modules/users/main/types";
-import type { DatePropertyCard, PropertyLead } from "@/lib/types";
+import type { DatePropertyCard } from "@/modules/users/properties/types/property";
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 import {
   getAppointmentEndDateTime,
   getPropertyDisplayName,

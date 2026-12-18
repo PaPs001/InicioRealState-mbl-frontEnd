@@ -10,7 +10,7 @@ import {
   textSize,
   platformLineHeight,
 } from "@/theme/typography";
-import { formatText } from "@/lib/utils/property-catalog";
+import { formatText } from "@/modules/users/properties/utils/property-catalog";
 import { propertyStatusConfig } from "../../constants/propertyConstants";
 import { propertieStatusColors } from "@/theme";
 

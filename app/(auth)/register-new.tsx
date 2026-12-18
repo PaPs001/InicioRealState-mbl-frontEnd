@@ -5,7 +5,9 @@ import { LinearGradient } from 'expo-linear-gradient'
 
 import LogoIRSPrincipal from '@/assets/logoIRSprincipal.svg'
 import { RegistrationBackButton } from '@/components/auth/RegistrationBackButton'
-import { getRegisterEntryRoute, registerEntryOptions, type RegisterClientType } from '@/lib/services/register-entry'
+import { getRegisterEntryRoute } from "@/modules/auth/utils/registration/register-entry";
+import { registerEntryOptions } from "@/modules/auth/constants/registration/entry";
+import { type RegisterClientType } from "@/modules/auth/types/registration";
 import { registerNewStyles } from './register-new.styles'
 
 const optionImages: Record<RegisterClientType, ImageSourcePropType> = {

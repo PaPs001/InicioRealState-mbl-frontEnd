@@ -1,6 +1,5 @@
 import React, { createContext, useContext, ReactNode, useEffect, useMemo } from 'react'
 import type { AuthContextType } from './auth/types'
-import { useActivityState } from './auth/use-activity-state'
 import { useAuthSessionState } from './auth/use-auth-session-state'
 import { usePropertyState } from './auth/use-property-state'
 import { setAuthTokenRefreshHandler } from '@/lib/api/client'
@@ -22,18 +21,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isSearching = isClient && !isInvestor && !isTenant
   const isCoordinator = currentUser?.systemRole === 'COORDINATOR'
   const isAdmin = currentUser?.systemRole === 'ADMIN'
-  const isStaffCoordinator = isAdmin || isCoordinator
 
   const propertyDomain = usePropertyState({
     authToken,
-    currentUserId: currentUser?.id,
-  })
-  const activityDomain = useActivityState({
-    authToken,
-    currentUserId: currentUser?.id,
-    isAdmin: isStaffCoordinator,
-    isAgent,
-    isClient,
   })
 
   const {
@@ -46,20 +36,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     catalogError,
     isCatalogLoading,
     hasLoadedCatalog,
-    userProperties,
     loadCatalogProperties,
     resetPropertyState,
   } = propertyDomain
-
-  const {
-    userLeads,
-    userAppointments,
-    userNotifications,
-    unreadNotificationsCount,
-    markNotificationAsRead,
-    markAllUserNotificationsAsRead,
-  } =
-    activityDomain
 
   useEffect(() => {
     if (!currentUser) {
@@ -93,7 +72,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshAuthSession,
     setCurrentUser,
     setAuthSession,
-    userProperties,
     catalogProperties,
     catalogResetVersion,
     hasMoreCatalog,
@@ -103,13 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     catalogError,
     isCatalogLoading,
     hasLoadedCatalog,
-    userLeads,
-    userAppointments,
-    notifications: userNotifications,
     loadCatalogProperties,
-    markNotificationAsRead,
-    markAllUserNotificationsAsRead,
-    unreadNotificationsCount,
   }), [
     authToken,
     catalogProperties,
@@ -133,17 +105,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadCatalogProperties,
     login,
     logout,
-    markAllUserNotificationsAsRead,
-    markNotificationAsRead,
     refreshAuthSession,
     refreshToken,
     setAuthSession,
     setCurrentUser,
-    unreadNotificationsCount,
-    userAppointments,
-    userLeads,
-    userNotifications,
-    userProperties,
   ])
 
   return (

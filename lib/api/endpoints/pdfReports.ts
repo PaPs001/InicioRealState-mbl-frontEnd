@@ -3,12 +3,17 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as IntentLauncher from "expo-intent-launcher";
 
 import { API_URLS, fetchWithAuthRetry } from "../client";
+import {
+  arrayBufferToBase64,
+  getCoreApiHeaders,
+  getErrorMessage,
+  getFilenameFromContentDisposition,
+} from "../file-response";
 
 const ANDROID_ACTION_VIEW = "android.intent.action.VIEW";
 const ANDROID_FLAG_GRANT_READ_URI_PERMISSION = 1;
 const DIRECT_REPORT_ENDPOINT = "/reports/property-list";
 const SINGLE_REPORT_ENDPOINT = "/generate-pdf-single";
-const PROPERTY_IMAGE = "/flyer-templates/generate-image";
 
 export type PdfReportAgentName =
   | "AlexaDiaz"
@@ -75,87 +80,6 @@ export type TemporaryPdfReport = {
 
 function getSafFilename(filename: string) {
   return filename.replace(/\.(pdf|png)$/i, "");
-}
-
-function getCoreApiHeaders(
-  token: string | null | undefined,
-  accept = "application/pdf",
-) {
-  const headers: Record<string, string> = {
-    Accept: accept,
-    "Content-Type": "application/json",
-  };
-
-  if (API_URLS.CORE.includes("ngrok-free")) {
-    headers["ngrok-skip-browser-warning"] = "true";
-  }
-
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  return headers;
-}
-
-function sanitizeFilename(filename: string) {
-  return filename
-    .replace(/[\\/?%*:|"<>]/g, "-")
-    .replace(/\s+/g, "_")
-    .replace(/_+/g, "_");
-}
-
-function getFilenameFromContentDisposition(
-  disposition: string | null,
-  fallback: string,
-) {
-  if (!disposition) return fallback;
-
-  const encodedMatch = disposition.match(/filename\*=UTF-8''([^;]+)/i);
-  if (encodedMatch?.[1]) {
-    try {
-      return sanitizeFilename(
-        decodeURIComponent(encodedMatch[1].replace(/^"|"$/g, "")),
-      );
-    } catch {
-      return sanitizeFilename(encodedMatch[1].replace(/^"|"$/g, ""));
-    }
-  }
-
-  const plainMatch = disposition.match(/filename="?([^";]+)"?/i);
-  return sanitizeFilename(plainMatch?.[1] || fallback);
-}
-
-async function getErrorMessage(response: Response) {
-  try {
-    const data = (await response.clone().json()) as {
-      message?: string;
-      error?: string;
-      details?: string;
-    };
-    return (
-      data.details || data.message || data.error || `Error ${response.status}`
-    );
-  } catch {
-    try {
-      const text = await response.text();
-      return text || `Error ${response.status}: ${response.statusText}`;
-    } catch {
-      return `Error ${response.status}: ${response.statusText}`;
-    }
-  }
-}
-
-function arrayBufferToBase64(buffer: ArrayBuffer) {
-  const bytes = new Uint8Array(buffer);
-  const chunkSize = 0x8000;
-  let binary = "";
-
-  for (let index = 0; index < bytes.length; index += chunkSize) {
-    const chunk = bytes.subarray(index, index + chunkSize);
-    binary += String.fromCharCode(...chunk);
-  }
-
-  return btoa(binary);
 }
 
 export async function createTemporaryPropertyListPdfUrl(
@@ -363,51 +287,4 @@ export async function openFileWithIntent(uri: string, contentType: string) {
       throw error;
     });
   }
-}
-
-export async function createPropertyImageToSend(
-  token: string | undefined | null,
-  propertyId: string,
-  userPhone: string,
-): Promise<TemporaryPdfReport> {
-  if (!userPhone.trim()) {
-    throw new Error("Agrega un teléfono a tu perfil para generar el flyer.");
-  }
-
-  const response = await fetchWithAuthRetry(API_URLS.CORE, PROPERTY_IMAGE, {
-    method: "POST",
-    headers: getCoreApiHeaders(token, "image/jpeg"),
-    token,
-    body: JSON.stringify({ propertyId, userPhone: userPhone.trim() }),
-  });
-
-  if (!response.ok) {
-    throw new Error(await getErrorMessage(response));
-  }
-
-  const arrayBuffer = await response.arrayBuffer();
-  const contentType = response.headers.get("content-type") || "image/jpeg";
-
-  const extension = "jpg";
-
-  const fileName = getFilenameFromContentDisposition(
-    response.headers.get("content-disposition"),
-    `Propiedad_${propertyId}.${extension}`,
-  );
-
-  const localUri = `${FileSystem.documentDirectory}${fileName}`;
-
-  await FileSystem.writeAsStringAsync(
-    localUri,
-    arrayBufferToBase64(arrayBuffer),
-    {
-      encoding: FileSystem.EncodingType.Base64,
-    }
-  )
-    return{
-      filename: fileName,
-      byteLength: arrayBuffer.byteLength,
-      contentType,
-      localUri,
-    }
 }

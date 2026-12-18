@@ -13,7 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { logos, icons } from "@/assets";
 import { LeadCard } from "../components/leadsTracking/leadcard";
 import { LeadActionsModal } from "../components/leadsTracking/LeadActionsModal";
-import type { PropertyLead } from "@/lib/types";
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { LeadListLoadingFooter } from "../components/LeadListLoadingFooter";
 
@@ -22,7 +22,10 @@ import { router, useLocalSearchParams } from "expo-router";
 import { getLeadPropertyLabel } from "../utils/leads-principal-utils";
 import { useLeadTracking } from "../hooks/useLeadTracking";
 import { useLeadTrackingRoutes } from "../hooks/useLeadTrackingRoutes";
-import { searchTrackingLeadsByName } from "../utils/lead-tracking";
+import {
+  filterTrackingLeadsByCategory,
+  searchTrackingLeadsByName,
+} from "../utils/lead-tracking";
 import { LEAD_ORIGINS } from "../constants/lead-origins";
 import { leadTrackingStatusCards } from "../constants/lead-tracking-layout";
 import {
@@ -59,8 +62,15 @@ export const LeadsTrackingSelectingScreen = () => {
     : params.origin;
   const [origin, setOrigin] = useState<string | undefined>(originParam);
   useEffect(() => setOrigin(originParam), [status, originParam]);
+  const operationParam = Array.isArray(params.operation)
+    ? params.operation[0]
+    : params.operation;
+  const operation = operationParam === "rent" || operationParam === "sale"
+    ? operationParam
+    : "all";
   const {
     leads,
+    originCounts,
     isLoading,
     error,
     reload,
@@ -71,18 +81,15 @@ export const LeadsTrackingSelectingScreen = () => {
     metrics,
     isMetricsLoading,
     metricsError,
-  } = useLeadTracking({ status, origin, userId: routes.userId });
+  } = useLeadTracking({
+    status,
+    origin,
+    userId: routes.userId,
+    type: operation === "all" ? undefined : operation,
+  });
 
-  const operation =
-    (Array.isArray(params.operation)
-      ? params.operation[0]
-      : params.operation) || "all";
-
-  const operationRecords = leads.filter(
-    (lead) =>
-      operation === "all" || lead.operation === operation,
-  );
-  const visibleLeads = searchTrackingLeadsByName(operationRecords, searchQuery);
+  const categoryRecords = filterTrackingLeadsByCategory(leads, status);
+  const visibleLeads = searchTrackingLeadsByName(categoryRecords, searchQuery);
   useEffect(() => {
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
     setActionLead(null);
@@ -121,8 +128,14 @@ export const LeadsTrackingSelectingScreen = () => {
       : resolvedStatus
         ? metrics?.countsByStatus[resolvedStatus]
         : undefined;
-  const filters: Array<string | undefined> = [undefined, ...LEAD_ORIGINS];
-  if (origin && !filters.includes(origin)) filters.push(origin);
+  const countsByOrigin = new Map(
+    (originCounts ?? []).filter((item) => item._id && item.total > 0)
+      .map((item) => [item._id as string, item.total]),
+  );
+  const availableOrigins = [...new Set([...LEAD_ORIGINS, ...countsByOrigin.keys()])]
+    .filter((value) => countsByOrigin.has(value));
+  const filters: Array<string | undefined> = [undefined, ...availableOrigins];
+  const totalByOrigin = originCounts?.reduce((total, item) => total + item.total, 0);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -219,7 +232,9 @@ export const LeadsTrackingSelectingScreen = () => {
                 origin === value && { backgroundColor: "#DDF0E2" },
               ]}
             >
-              <Text style={styles.filterText}>{value || "Todos"}</Text>
+              <Text style={styles.filterText}>
+                {value || "Todos"} ({value ? countsByOrigin.get(value) : (totalByOrigin ?? "\u2014")})
+              </Text>
             </Pressable>
           ))}
         </ScrollView>

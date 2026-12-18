@@ -29,8 +29,8 @@ import type { DuplicateCheckResult, DuplicateLeadCandidate } from "@/lib/api";
 import { LEAD_TRACKING_STATUSES } from "@/modules/users/leads/constants/lead-tracking-statuses";
 import { LEAD_ORIGINS } from "@/modules/users/leads/constants/lead-origins";
 const leadOperationOptions = [
-  { label: "Renta", value: "renta", color: generalColors.rentColor },
-  { label: "Venta", value: "venta", color: generalColors.saleColor },
+  { label: "Renta", value: "rent", color: generalColors.rentColor },
+  { label: "Venta", value: "sale", color: generalColors.saleColor },
 ] as const;
 
 type LeadCreateModalProps = {
@@ -97,7 +97,7 @@ export function LeadCreateModal({
         duplicateCheck ? "Posibles coincidencias" : isPropertySelectorOpen ? "Seleccionar propiedad" : "Agregar Nuevo Lead"
       }
       subtitle={
-        duplicateCheck || isPropertySelectorOpen ? undefined : "Creacion de lead de renta o venta"
+        duplicateCheck || isPropertySelectorOpen ? undefined : "Creacion de lead de renta o venta "
       }
       animationType="slide"
       showCloseButton={!isPropertySelectorOpen}

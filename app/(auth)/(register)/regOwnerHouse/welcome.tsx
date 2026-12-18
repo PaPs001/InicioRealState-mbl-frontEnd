@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { ArrowLeft, ArrowRight } from 'lucide-react-native'
 
 import LogoIRSPrincipal from '@/assets/logoIRSprincipal.svg'
-import { getRegisterWelcomeParams } from '@/lib/services/register-user-verification'
+import { getRegisterWelcomeParams } from "@/modules/auth/services/registration/register-user-verification";
 import { registerOwnerWelcomeStyles } from './welcome.styles'
 
 const teamImage = require('@/assets/register-owner-welcome-team.png')

@@ -1,6 +1,6 @@
 import { coreApi } from '../client'
-import type { BackendUserRole } from '@/lib/types'
-import type { RegisterClientType } from '@/lib/services/register-entry'
+import type { BackendUserRole } from "@/lib/types/user";
+import type { RegisterClientType } from "@/modules/auth/types/registration";
 
 export type SendRegistrationVerificationEmailInput = {
   clientType: RegisterClientType

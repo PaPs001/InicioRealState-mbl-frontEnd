@@ -12,7 +12,7 @@ import {
   normalizePasswordResetCode,
   requestPasswordReset,
   verifyPasswordReset,
-} from '@/lib/services/password-reset'
+} from "@/modules/auth/services/password-reset";
 
 export default function PasswordResetVerifyScreen() {
   const params = useLocalSearchParams<{ email?: string }>()

@@ -8,13 +8,13 @@ import { useSessionDomain } from '@/contexts/auth/use-session-domain'
 import { LinearFormStepperFooter } from './shared/LinearFormStepperFooter'
 import { LinearFormStepperHeader } from './shared/LinearFormStepperHeader'
 import { useLinearStepper } from '@/lib/hooks/use-linear-stepper'
-import { registerUserByClientType } from '@/lib/services/registration-flows'
+import { registerUserByClientType } from "@/modules/auth/services/registration/registration-flows";
 import {
   hasEmailShape,
   hasPasswordLength,
   hasPhoneLength,
   hasRequiredText,
-} from '@/lib/services/form-validation'
+} from "@/modules/auth/utils/registration/form-validation";
 
 const { width, height } = Dimensions.get('window')
 

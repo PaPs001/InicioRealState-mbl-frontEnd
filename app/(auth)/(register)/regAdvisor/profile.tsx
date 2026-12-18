@@ -12,10 +12,12 @@ import {
   getRegisterProfileValidationErrors,
   isRegisterProfileSelectionComplete,
   toggleRegisterProfileSelection,
+} from "@/modules/auth/utils/registration/register-user-profile";
+import {
   type RegisterProfileField,
   type RegisterProfileOption,
   type RegisterProfileSelection,
-} from '@/lib/services/register-user-profile'
+} from "@/modules/auth/types/registration";
 import { registerOwnerProfileStyles } from './profile.styles'
 import { registerOwnerAccessStyles } from './access.styles'
 

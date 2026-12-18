@@ -1,6 +1,6 @@
 import type { Filters } from "@/lib/api/endpoints/catalog"
-import type { BackendUser } from '@/lib/services/auth-session'
-import type { Appointment, Notification, Property, PropertyLead, User } from '@/lib/types'
+import type { BackendUser } from "@/modules/auth/services/auth-session";
+import type { User } from "@/lib/types/user";
 import type { PropertyCard2 } from "@/modules/users/properties/types/Property/property.model"
 
 export interface AuthContextType {
@@ -21,7 +21,6 @@ export interface AuthContextType {
   refreshAuthSession: () => Promise<string | null>
   setCurrentUser: (user: BackendUser | User | null) => void
   setAuthSession: (user: BackendUser | User | null, token: string | null, refreshToken?: string | null) => Promise<void>
-  userProperties: Property[]
   hasMoreCatalog: boolean
   loadMoreCatalogProperties: () => Promise<boolean>
   retryCatalogPage: () => Promise<boolean>
@@ -31,13 +30,7 @@ export interface AuthContextType {
   catalogError: string | null
   isCatalogLoading: boolean
   hasLoadedCatalog: boolean
-  userLeads: PropertyLead[]
-  userAppointments: Appointment[]
-  notifications: Notification[]
   loadCatalogProperties: (filters?: Filters, force?: boolean) => Promise<boolean>
-  markNotificationAsRead: (id: string) => void
-  markAllUserNotificationsAsRead: () => void
-  unreadNotificationsCount: number
 }
 
 export type SessionDomain = Pick<
@@ -63,7 +56,6 @@ export type SessionDomain = Pick<
 
 export type PropertyDomain = Pick<
   AuthContextType,
-  | 'userProperties'
   | 'hasMoreCatalog'
   | 'loadMoreCatalogProperties'
   | 'retryCatalogPage'
@@ -74,14 +66,4 @@ export type PropertyDomain = Pick<
   | 'isCatalogLoading'
   | 'hasLoadedCatalog'
   | 'loadCatalogProperties'
->
-
-export type ActivityDomain = Pick<
-  AuthContextType,
-  | 'userLeads'
-  | 'userAppointments'
-  | 'notifications'
-  | 'markNotificationAsRead'
-  | 'markAllUserNotificationsAsRead'
-  | 'unreadNotificationsCount'
 >

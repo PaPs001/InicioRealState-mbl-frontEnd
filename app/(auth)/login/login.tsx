@@ -18,7 +18,7 @@ import LogoIRSPrincipal from '@/assets/logoIRSprincipal.svg'
 import { PasswordTextInput } from '@/app/(auth)/shared/PasswordTextInput'
 import { useSessionDomain } from '@/contexts/auth/use-session-domain'
 import { API_BUILD_CONFIG, API_URLS, sanitizeAuthLog, type ApiDebugLogEntry } from '@/lib/api/client'
-import { signInWithCredentials } from '@/lib/services/login-session'
+import { signInWithCredentials } from "@/modules/auth/services/login-session";
 import { loginNewStyles } from './login.styles'
 
 const heroImage = require('@/assets/auth/heroImage.jpg')

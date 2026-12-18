@@ -88,6 +88,17 @@ export async function getDevelopments(
   return data.map(mapApiDevelopmentToCard);
 }
 
+export function getDevelopmentCount(
+  token: string,
+  signal?: AbortSignal,
+): Promise<number> {
+  return coreApi<number>("/developments/count", {
+    method: "GET",
+    token,
+    signal,
+  });
+}
+
 export function getSelectedDevelopment(
   developmentId: string,
   token: string,

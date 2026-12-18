@@ -1,4 +1,4 @@
-import type { PropertyLead } from '@/lib/types'
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 
 let sessionToken: string | null = null
 const records = new Map<string, PropertyLead>()

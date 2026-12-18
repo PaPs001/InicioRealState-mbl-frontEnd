@@ -8,9 +8,9 @@ import {
   persistAuthSession,
   normalizeAuthUser,
   type BackendUser,
-} from '@/lib/services/auth-session'
-import type { User } from '@/lib/types'
-import { clearProfilePhotoCache, loadProfilePhoto } from '@/lib/services/profile-photo-cache'
+} from "@/modules/auth/services/auth-session";
+import type { User } from "@/lib/types/user";
+import { clearProfilePhotoCache, loadProfilePhoto } from "@/modules/profile/services/profile-photo-cache";
 
 const previewToken = (token: string | null) =>
   token ? `${token.slice(0, 12)}...${token.slice(-6)}` : 'SIN_TOKEN'

@@ -1,14 +1,15 @@
-import type { PropertyLead } from "@/lib/types";
-import type { LeadPage, LeadPageFilters } from "@/lib/api/endpoints/leads";
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
+import type { LeadPage, LeadPageFilters, LeadOriginCount } from "@/lib/api/endpoints/leads";
 import type { MetricData } from "../types/leads.model";
 import { leadTrackingCache, type LeadTrackingCache } from "./lead-tracking-cache";
 
-type Query = Omit<LeadPageFilters, "cursor"> & {
+type Query = Omit<LeadPageFilters, "cursor" | "isRecharge"> & {
   token: string | null;
   metricsAgentName: string;
   loadLeads: boolean;
 };
 type Snapshot = {
+  originCounts: LeadOriginCount[] | null;
   leads: PropertyLead[];
   nextCursor: string | null;
   haveOtherPage: boolean;
@@ -31,6 +32,7 @@ type Services = {
     token: string,
     signal?: AbortSignal,
     userId?: string,
+    type?: "rent" | "sale",
   ) => Promise<MetricData>;
 };
 const emptyList = {
@@ -46,6 +48,7 @@ const emptyList = {
 
 export class LeadTrackingStore {
   private snapshot: Snapshot = {
+    originCounts: null,
     ...emptyList,
     metrics: null,
     isMetricsLoading: false,
@@ -62,7 +65,7 @@ export class LeadTrackingStore {
   ) {}
 
   private listKey(query: Query) {
-    return JSON.stringify(["leads", query.userId ?? "", query.status ?? "", query.origin ?? ""]);
+    return JSON.stringify(["leads", query.userId ?? "", query.status ?? "", query.origin ?? "", query.type ?? ""]);
   }
 
   getSnapshot = () => this.snapshot;
@@ -104,19 +107,37 @@ export class LeadTrackingStore {
     const controller = new AbortController();
     this.listController = controller;
     const query = this.query;
+    const countsKey = JSON.stringify(["origins", query?.userId ?? "", query?.status ?? "", query?.type ?? ""]);
+    const originCounts = this.cache.peek<LeadOriginCount[]>(countsKey);
     this.update({
       ...emptyList,
+      originCounts: originCounts ?? null,
       isLoading: !!query?.loadLeads && !!query.token,
     });
     if (!query?.loadLeads || !query.token) return;
     try {
-      const { status, origin, userId, token } = query;
-      const page = await this.cache.get(this.listKey(query), () =>
-        this.services.getLeadPage({ status, origin, userId }, token),
-      );
+      const { status, origin, userId, type, token } = query;
+      const page = await this.cache.get(this.listKey(query), async () => {
+        const isRecharge = status !== undefined && originCounts === undefined;
+        const result = await this.services.getLeadPage({ status, origin, userId, type, isRecharge }, token);
+        if (isRecharge) {
+          if (!Array.isArray(result.count)) {
+            throw new Error("El servicio no devolvió los conteos por origen.");
+          }
+        }
+        return result;
+      });
+      // Only publish counts from a response still valid for this cache/session.
+      this.cache.update<LeadPage>(this.listKey(query), (current) => {
+        if (current === page && page.count && this.cache.peek(countsKey) === undefined) {
+          this.cache.set(countsKey, page.count, Infinity);
+        }
+        return current;
+      });
       if (controller.signal.aborted) return;
       this.update({
         ...page,
+        originCounts: this.cache.peek<LeadOriginCount[]>(countsKey) ?? null,
         leads: this.mergeLeads([], page.leads),
         isLoading: false,
       });
@@ -146,10 +167,10 @@ export class LeadTrackingStore {
     this.listController = controller;
     this.update({ isLoadingMore: true, loadMoreError: null });
     try {
-      const { status, origin, userId, token } = query;
+      const { status, origin, userId, type, token } = query;
       const page = await this.cache.get(
-        JSON.stringify(["page", query.userId ?? "", query.status ?? "", query.origin ?? "", nextCursor]),
-        () => this.services.getLeadPage({ status, origin, userId, cursor: nextCursor }, token),
+        JSON.stringify(["page", query.userId ?? "", query.status ?? "", query.origin ?? "", query.type ?? "", nextCursor]),
+        () => this.services.getLeadPage({ status, origin, userId, type, cursor: nextCursor, isRecharge: false }, token),
       );
       if (controller.signal.aborted) return;
       if (page.haveOtherPage && page.nextCursor === nextCursor) {
@@ -201,8 +222,8 @@ export class LeadTrackingStore {
     try {
       const { token } = query;
       const metrics = await this.cache.get(
-        JSON.stringify(["metrics", query.userId ?? ""]),
-        () => this.services.getLeadsMetrics(token, undefined, query.userId),
+        JSON.stringify(["metrics", query.userId ?? "", query.type ?? ""]),
+        () => this.services.getLeadsMetrics(token, undefined, query.userId, query.type),
       );
       if (!controller.signal.aborted)
         this.update({ metrics, isMetricsLoading: false });

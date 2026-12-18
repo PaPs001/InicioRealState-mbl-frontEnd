@@ -1,5 +1,6 @@
 import useSessionDomain from "@/contexts/auth/use-session-domain";
-import { createPropertyImageToSend } from "@/lib/api/endpoints/pdfReports";
+import { createPropertyImageToSend } from "@/modules/templates/templates.service";
+import { useTemplatePicker } from "@/modules/templates/hooks/useTemplatePicker";
 import { useCallback, useRef, useState } from "react";
 import * as Sharing from "expo-sharing";
 import { Alert, Linking, Platform } from "react-native";
@@ -10,8 +11,9 @@ export function usePropertyCatalogImage(propertyId: string | undefined) {
 
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const imageGenerationLock = useRef<boolean>(isGeneratingImage);
+  const templatePicker = useTemplatePicker(propertyId, authToken);
 
-  const generateAndShareImage = useCallback(async () => {
+  const generateAndShareImage = useCallback(async (templateId: string) => {
     if (imageGenerationLock.current === true) return;
     if (propertyId) {
       try {
@@ -26,6 +28,7 @@ export function usePropertyCatalogImage(propertyId: string | undefined) {
           authToken,
           propertyId,
           userPhone,
+          templateId,
         );
 
         if (!generatedImage.localUri) {
@@ -57,7 +60,10 @@ export function usePropertyCatalogImage(propertyId: string | undefined) {
   }, [propertyId, authToken, userPhone]);
 
   return {
-    setIsGeneratingImage,
+    templatePicker,
+    openTemplatePicker: () => {
+      if (!imageGenerationLock.current) templatePicker.open();
+    },
     isGeneratingImage,
     generateAndShareImage,
   };

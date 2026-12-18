@@ -90,7 +90,7 @@ export function usePropertiesScreen() {
   const { width } = useWindowDimensions();
   const domain = usePropertyDomain();
   const initialFilter: ListingFilter =
-    params.type === "sale" || params.type === "rent"
+    params.type === "sale" || params.type === "rent" || params.type === "developments"
       ? params.type
       : operationMode === "both"
         ? "rent"
@@ -265,7 +265,7 @@ export function usePropertiesScreen() {
   useEffect(
     () =>
       setListingFilter(
-        params.type === "sale" || params.type === "rent"
+        params.type === "sale" || params.type === "rent" || params.type === "developments"
           ? params.type
           : operationMode === "both"
             ? "rent"

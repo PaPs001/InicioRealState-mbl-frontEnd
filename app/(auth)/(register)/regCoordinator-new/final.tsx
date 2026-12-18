@@ -7,18 +7,23 @@ import { ArrowRight } from 'lucide-react-native'
 import LogoIRSPrincipal from '@/assets/logoIRSprincipal.svg'
 import { RegistrationBackButton } from '@/components/auth/RegistrationBackButton'
 import { useSessionDomain } from '@/contexts/auth/use-session-domain'
-import { getRegistrationHomeRoute, registerUserByClientType } from '@/lib/services/registration-flows'
+import {
+  getRegistrationHomeRoute,
+  registerUserByClientType,
+} from "@/modules/auth/services/registration/registration-flows";
 import {
   getRegisterFinalClientType,
   getRegisterFinalParams,
   getRegisterPlatformNotificationOptions,
   isRegisterFinalSelectionComplete,
   normalizeRegisterFinalNotes,
+  toggleRegisterFinalSelection,
+} from "@/modules/auth/utils/registration/register-user-final";
+import {
   REGISTER_FINAL_NOTES_LIMIT,
   registerPreferredChannelOptions,
-  toggleRegisterFinalSelection,
-  type RegisterFinalSelection,
-} from '@/lib/services/register-user-final'
+} from "@/modules/auth/constants/registration/final";
+import { type RegisterFinalSelection } from "@/modules/auth/types/registration";
 import { registerOwnerFinalStyles } from './final.styles'
 
 export default function RegisterOwnerFinalScreen() {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getFiltersProperties } from "@/lib/api/endpoints/catalog";
 import { useSessionDomain } from "@/contexts/auth/use-session-domain";
-import type { DatePropertyCard } from "@/lib/types";
+import type { DatePropertyCard } from "@/modules/users/properties/types/property";
 import type { PropertyCard2 } from "@/modules/users/properties/types/Property/property.model";
 import { getPropertyDisplayName } from "../utils/dashboard-formatters";
 
@@ -26,7 +26,11 @@ export function useAppointmentProperties(
   const { authToken } = useSessionDomain();
   const type = appointmentType?.trim().toLowerCase();
   const list =
-    type === "renta" ? "rent" : type === "venta" ? "sale" : undefined;
+    type === "renta" || type === "rent"
+      ? "rent"
+      : type === "venta" || type === "sale"
+        ? "sale"
+        : undefined;
   const key = list ?? "all";
   const [result, setResult] = useState<{
     key: string;

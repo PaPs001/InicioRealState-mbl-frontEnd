@@ -4,12 +4,12 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { AppModal } from "@/components/AppModal";
 import { useSessionDomain } from "@/contexts/auth/use-session-domain";
 import {
-  deleteBackendLeadV2Records,
+  deleteLeads,
   setBackendLeadV2Status,
   updateBackendLeadV2Record,
   type UpdateBackendLeadV2Payload,
 } from "@/lib/api";
-import type { PropertyLead } from "@/lib/types";
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 import {
   LeadFormField,
   LeadLastContactDateField,
@@ -116,13 +116,16 @@ export function LeadActionsModal({
     setBusy(true);
     try {
       if (mode === "delete")
-        await deleteBackendLeadV2Records([lead.id], authToken);
+        await deleteLeads(
+          [{ name: lead.name, leadId: lead.id, notionId: lead.leadNotionId }],
+          authToken,
+        );
       else if (mode === "status") {
         const status = form.status;
         if (!isLeadTrackingStatus(status)) return;
         await setBackendLeadV2Status(
           lead.id,
-          { status },
+          { newStatus: status },
           authToken,
         );
       } else {

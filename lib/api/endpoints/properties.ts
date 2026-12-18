@@ -3,7 +3,7 @@
  */
 
 import { coreApi } from '../client'
-import type { Property } from '@/lib/types'
+import type { Property } from "@/modules/users/properties/types/property";
 
 export interface CreateUserPropertyPayload {
   id: string

@@ -6,8 +6,8 @@ import { ImagePreviewModal } from "../ImagePreviewModal";
 import { PropertyImage } from "./PropertyImage";
 import { styles } from "./styles/RoomsRow.style";
 import { capitalizeFirstLetter } from "@/modules/users/main/utils/dashboard-formatters";
-import { normalizeText } from "@/lib/utils/property-catalog";
-import { capitalizeWords } from "@/lib/utils";
+import { normalizeText } from "@/modules/users/properties/utils/property-catalog";
+import { capitalizeWords } from "@/lib/utils/text";
 
 export const PropertyCarousel = memo(function PropertyCarousel({ items, enabled = true }: { items: PropertyDetailRoom[]; enabled?: boolean }) {
   const listRef = useRef<FlatList<PropertyDetailRoom>>(null);

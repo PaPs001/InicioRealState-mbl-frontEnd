@@ -1,6 +1,7 @@
 import { Pressable, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
-import type { DatePropertyCard, PropertyLead } from "@/lib/types";
+import type { DatePropertyCard } from "@/modules/users/properties/types/property";
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 import { getPropertyDisplayName } from "../../utils/dashboard-formatters";
 import { styles } from "../styles/appointmentCreateModal.style";
 

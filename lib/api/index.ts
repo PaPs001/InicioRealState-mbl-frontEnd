@@ -19,7 +19,6 @@ export { apiClient, coreApi, notificationsApi, API_URLS } from "./client";
 
 import * as auth from "./endpoints/auth";
 import * as agentNotion from "./endpoints/agentNotion";
-import * as activity from "./endpoints/activity";
 import * as catalog from "./endpoints/catalog";
 import * as dates from "./endpoints/dates";
 import * as developments from "./endpoints/developments";
@@ -30,7 +29,6 @@ import * as properties from "./endpoints/properties";
 
 export const api = {
   agentNotion,
-  activity,
   auth,
   catalog,
   dates,
@@ -55,14 +53,6 @@ export {
   activateAgentNotion,
   type ActivateAgentNotionPayload,
 } from "./endpoints/agentNotion";
-
-export {
-  getAppointmentActivityRecords,
-  getFilteredAppointmentActivityRecords,
-  getFilteredLeadActivityRecords,
-  getLeadActivityRecords,
-  getNotificationActivityRecords,
-} from "./endpoints/activity";
 
 export {
   getCurrentUser,
@@ -124,7 +114,7 @@ export {
 export {
   createBackendLeadV2Following,
   createBackendLeadV2Record,
-  deleteBackendLeadV2Records,
+  deleteLeads,
   getLeadPage,
   getLeadsMetrics,
   getLeadUsers,
@@ -142,7 +132,8 @@ export {
   type SetBackendLeadV2StatusPayload,
   type SetBackendLeadV2StatusResponse,
   type UpdateBackendLeadV2Payload,
-  type DeleteBackendLeadV2RecordsResult,
+  type DeleteLeadInput,
+  type DeleteLeadsResult,
   type BackendLeadV2FollowingRecord,
 } from "./endpoints/leads";
 

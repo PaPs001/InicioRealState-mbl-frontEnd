@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { useSessionDomain } from '@/contexts/auth/use-session-domain'
-import {
-  getCachedProfilePhoto,
-  loadProfilePhoto,
-  subscribeProfilePhotos,
-} from '@/lib/services/profile-photo-cache'
+import { getCachedProfilePhoto, loadProfilePhoto, subscribeProfilePhotos } from "@/modules/profile/services/profile-photo-cache";
 
 export function useProfileAvatar() {
   const { authToken, currentUser } = useSessionDomain()

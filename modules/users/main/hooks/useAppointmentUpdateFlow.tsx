@@ -20,7 +20,8 @@ import { UpdateDateModal } from "../components/Advisors/UpdateDateModal";
 import { useAppointmentLeads } from "./useAppointmentLeads";
 import { getAllLeadRecords } from "@/modules/users/leads/services/lead-records";
 import { useAppointmentProperties } from "./useAppointmentProperties";
-import type { DatePropertyCard, PropertyLead } from "@/lib/types";
+import type { DatePropertyCard } from "@/modules/users/properties/types/property";
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 import {
   canSelectCalendarManually,
   getAppointmentTypeConfig,

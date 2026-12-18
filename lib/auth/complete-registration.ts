@@ -1,5 +1,6 @@
 import { loginUser, registerUser } from '@/lib/api/endpoints/auth'
-import type { RegisterRequest, User } from '@/lib/types'
+import type { RegisterRequest } from "@/modules/auth/types/auth";
+import type { User } from "@/lib/types/user";
 
 type SetAuthSession = (user: User | null, token: string | null, refreshToken?: string | null) => Promise<void>
 

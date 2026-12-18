@@ -23,9 +23,9 @@ import {
   getRegisterAccessValidationErrors,
   getRegisterClientTypeFromRoute,
   isRegisterAccessFormValid,
-  type RegisterAccessField,
-} from '@/lib/services/register-user-access'
-import { requestRegisterVerificationCode } from '@/lib/services/register-user-verification'
+} from "@/modules/auth/utils/registration/register-user-access";
+import { type RegisterAccessField } from "@/modules/auth/types/registration";
+import { requestRegisterVerificationCode } from "@/modules/auth/services/registration/register-user-verification";
 import { registerOwnerAccessStyles } from './access.styles'
 export default function RegisterOwnerAccessScreen() {
   const router = useRouter()

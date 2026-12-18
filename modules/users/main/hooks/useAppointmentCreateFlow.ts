@@ -13,7 +13,8 @@ import {
   type DuplicateLeadCandidate,
   type SelectedGoogleCalendar,
 } from "@/lib/api";
-import type { LeadSearchIntent, DatePropertyCard, PropertyLead } from "@/lib/types";
+import type { LeadSearchIntent, PropertyLead } from "@/modules/users/leads/types/lead";
+import type { DatePropertyCard } from "@/modules/users/properties/types/property";
 import type { AppCapabilities } from "@/modules/settings";
 import { useCalendarData } from "@/modules/users/date/context/CalendarDataContext";
 import { useDashboardCalendar } from "./userDashboardCalendar";

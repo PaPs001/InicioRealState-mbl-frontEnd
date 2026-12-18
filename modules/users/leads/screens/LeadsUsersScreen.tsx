@@ -13,10 +13,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Mail, MapPin, Phone, Search, Users } from "lucide-react-native";
 import { icons, logos } from "@/assets";
+import { generalColors, spacing, userColors } from "@/theme";
 import { useLeadUsers } from "../hooks/useLeadUsers";
+import { useAdvisorProfilePhoto } from "../hooks/useAdvisorProfilePhoto";
 import { useSessionDomain } from "@/contexts/auth/use-session-domain";
 import type { UsersInformationResponse } from "../types/leads.response";
 import { styles } from "./styles/LeadsUsers.Styles";
+
+type AdvisorListItem =
+  | { type: "controls"; key: string }
+  | { type: "user"; key: string; user: UsersInformationResponse };
 
 export default function LeadsUsersScreen() {
   const { users, loading, error, reload, canView } = useLeadUsers();
@@ -34,9 +40,20 @@ export default function LeadsUsersScreen() {
   }, [users, search]);
   const goBack = () =>
     router.canGoBack() ? router.back() : router.replace("/userCoordinator");
+  const listItems = useMemo<AdvisorListItem[]>(
+    () => [
+      { type: "controls", key: "controls" },
+      ...filteredUsers.map((user) => ({
+        type: "user" as const,
+        key: `user-${user._id}`,
+        user,
+      })),
+    ],
+    [filteredUsers],
+  );
 
-  return (
-    <SafeAreaView style={styles.safeArea}>
+  const introduction = (
+    <View>
       <View style={styles.logoWrap}>
         <Pressable
           onPress={goBack}
@@ -49,28 +66,24 @@ export default function LeadsUsersScreen() {
         <logos.irsPrincipal />
       </View>
       <View style={styles.header}>
-        <Text style={styles.title}>Usuarios de leads</Text>
+        <Text style={styles.title}>Seguimientos de leads</Text>
         <Text style={styles.subtitle}>
-          Consulta los usuarios disponibles para el seguimiento de leads.
+          Consulta y da seguimiento a los leads de tu equipo
         </Text>
       </View>
-      {!canView ? (
-        <View style={styles.state}>
-          <Users size={32} color="#64716d" />
-          <Text style={styles.stateText}>
-            Inicia sesión como coordinador para consultar los usuarios.
-          </Text>
-        </View>
-      ) : (
-        <>
+    </View>
+  );
+
+  const controls = (
+        <View style={styles.stickyControls}>
           <View style={styles.search}>
-            <Search size={18} color="#64716d" />
+            <Search size={spacing.section} color={generalColors.textMuted} />
             <TextInput
               value={search}
               onChangeText={setSearch}
               style={styles.searchInput}
-              placeholder="Buscar por nombre, correo o teléfono"
-              accessibilityLabel="Buscar usuarios"
+              placeholder="Buscar asesor..."
+              accessibilityLabel="Buscar asesor..."
               autoCapitalize="none"
               autoCorrect={false}
             />
@@ -82,31 +95,45 @@ export default function LeadsUsersScreen() {
               !ownUserId && styles.ownLeadsDisabled,
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Ver leads propios"
-            accessibilityHint="Abre el seguimiento de los leads que tienes asignados"
+            accessibilityLabel="Ver mis leads"
+            accessibilityHint="Consulta el seguimiento de tus leads"
             accessibilityState={{ disabled: !ownUserId }}
             disabled={!ownUserId}
             onPress={() => {
               if (!ownUserId) return;
               router.push({
                 pathname: "/userCoordinator/lead-tracking/overview",
-                params: { userId: ownUserId, userName: currentUser?.name || "Mis leads" },
+                params: {
+                  userId: ownUserId,
+                  userName: currentUser?.name || "Mis leads",
+                },
               });
             }}
           >
-            <Users size={22} color="#003129" />
+            <Users size={spacing.screen} color={userColors.coordinator.primaryDark} />
             <View style={styles.ownLeadsDetails}>
-              <Text style={styles.ownLeadsTitle}>Ver leads propios</Text>
+              <Text style={styles.ownLeadsTitle}>Ver mis leads</Text>
               <Text style={styles.ownLeadsSubtitle}>
-                Consulta el seguimiento de tus leads asignados.
+                Consulta el seguimiento de tus leads.
               </Text>
             </View>
             <Text style={styles.ownLeadsArrow}>›</Text>
           </Pressable>
-          <Text style={styles.count}>
-            {filteredUsers.length}{" "}
-            {filteredUsers.length === 1 ? "usuario" : "usuarios"}
-          </Text>
+          <View style={styles.teamHeader}>
+            <Text
+              style={styles.teamTitle}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
+              Equipo de asesores
+            </Text>
+            <View style={styles.countBadge}>
+              <Text style={styles.count}>
+                {filteredUsers.length}{" "}
+                {filteredUsers.length === 1 ? "usuario" : "usuarios"}
+              </Text>
+            </View>
+          </View>
           {error ? (
             <View style={styles.feedback} accessibilityRole="alert">
               <Text style={styles.errorText}>{error}</Text>
@@ -119,9 +146,27 @@ export default function LeadsUsersScreen() {
               </Pressable>
             </View>
           ) : null}
-          <FlatList
-            data={filteredUsers}
-            keyExtractor={(user) => user._id}
+        </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      {!canView ? (
+        <>
+          {introduction}
+          <View style={styles.state}>
+            <Users size={spacing.screenLarge} color={generalColors.textMuted} />
+            <Text style={styles.stateText}>
+              Inicia sesión como coordinador para consultar los usuarios.
+            </Text>
+          </View>
+        </>
+      ) : (
+          <FlatList<AdvisorListItem>
+            data={listItems}
+            keyExtractor={(item) => item.key}
+            ListHeaderComponent={introduction}
+            stickyHeaderIndices={[1]}
             style={styles.list}
             contentContainerStyle={styles.listContent}
             keyboardShouldPersistTaps="handled"
@@ -129,19 +174,23 @@ export default function LeadsUsersScreen() {
               <RefreshControl
                 refreshing={loading}
                 onRefresh={() => void reload()}
-                tintColor="#003129"
+                tintColor={userColors.coordinator.primaryDark}
               />
             }
-            renderItem={({ item }) => <UserCard user={item} />}
-            ListEmptyComponent={
+            renderItem={({ item }) => item.type === "controls" ? controls : (
+              <View style={styles.userRow}>
+                <UserCard user={item.user} />
+              </View>
+            )}
+            ListFooterComponent={filteredUsers.length === 0 ? (
               <View style={styles.state}>
                 {loading ? (
                   <ActivityIndicator
-                    color="#003129"
+                    color={userColors.coordinator.primaryDark}
                     accessibilityLabel="Cargando usuarios"
                   />
                 ) : (
-                  <Users size={32} color="#64716d" />
+                  <Users size={spacing.screenLarge} color={generalColors.textMuted} />
                 )}
                 <Text style={styles.stateText}>
                   {loading
@@ -153,16 +202,15 @@ export default function LeadsUsersScreen() {
                         : "No hay usuarios disponibles."}
                 </Text>
               </View>
-            }
+            ) : null}
           />
-        </>
       )}
     </SafeAreaView>
   );
 }
 
 function UserCard({ user }: { user: UsersInformationResponse }) {
-  const photo = user.files?.profilephoto?.url;
+  const photo = useAdvisorProfilePhoto(user);
   const [failedPhoto, setFailedPhoto] = useState<string | undefined>();
   const initials =
     (user.name || "")
@@ -200,19 +248,19 @@ function UserCard({ user }: { user: UsersInformationResponse }) {
         <Text style={styles.name}>{user.name || "Usuario sin nombre"}</Text>
         {user.email ? (
           <View style={styles.contact}>
-            <Mail size={14} color="#64716d" />
+            <Mail size={spacing.xl} color={generalColors.textMuted} />
             <Text style={styles.contactText}>{user.email}</Text>
           </View>
         ) : null}
         {user.phone ? (
           <View style={styles.contact}>
-            <Phone size={14} color="#64716d" />
+            <Phone size={spacing.xl} color={generalColors.textMuted} />
             <Text style={styles.contactText}>{user.phone}</Text>
           </View>
         ) : null}
         {user.country ? (
           <View style={styles.contact}>
-            <MapPin size={14} color="#64716d" />
+            <MapPin size={spacing.xl} color={generalColors.textMuted} />
             <Text style={styles.contactText}>{user.country}</Text>
           </View>
         ) : null}
@@ -220,7 +268,7 @@ function UserCard({ user }: { user: UsersInformationResponse }) {
           <Text style={styles.contactText}>Sin datos de contacto</Text>
         ) : null}
       </View>
-      <Text style={styles.userMetricsLink}>Ver seguimiento ›</Text>
+      <Text style={styles.userMetricsLink}>›</Text>
     </Pressable>
   );
 }

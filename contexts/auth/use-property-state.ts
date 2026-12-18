@@ -1,8 +1,6 @@
-import type { Filters } from "@/lib/api/endpoints/catalog";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getFiltersProperties, type Filters } from "@/lib/api/endpoints/catalog";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { loadCatalogPropertiesWithFilter } from "@/lib/services/property-domain";
-import { getUserProperties } from "@/lib/services/user-properties";
 import type { PropertyCard2 } from "@/modules/users/properties/types/Property/property.model";
 
 type CatalogCacheEntry = {
@@ -14,11 +12,10 @@ type CatalogCacheEntry = {
 
 type PropertyStateParams = {
   authToken: string | null;
-  currentUserId?: string | null;
 };
 
 export function usePropertyState(params: PropertyStateParams) {
-  const { authToken, currentUserId } = params;
+  const { authToken } = params;
   const [catalogProperties, setCatalogProperties] = useState<PropertyCard2[]>([]);
   const [catalogResetVersion, setCatalogResetVersion] = useState(0);
   const [isCatalogLoading, setIsCatalogLoading] = useState(false);
@@ -42,11 +39,6 @@ export function usePropertyState(params: PropertyStateParams) {
     promise: Promise<boolean>;
     controller: AbortController;
   } | null>(null);
-
-  const userProperties = useMemo(
-    () => getUserProperties(currentUserId),
-    [currentUserId],
-  );
 
   const resetPropertyState = useCallback(() => {
     requestVersion.current += 1;
@@ -142,7 +134,7 @@ export function usePropertyState(params: PropertyStateParams) {
       setCatalogError(null);
       const promise = (async () => {
         try {
-          const page = await loadCatalogPropertiesWithFilter(
+          const page = await getFiltersProperties(
             { ...normalized, cursor: append ? filters.cursor : undefined },
             authToken,
             controller.signal,
@@ -244,7 +236,6 @@ export function usePropertyState(params: PropertyStateParams) {
     catalogError,
     isCatalogLoading,
     hasLoadedCatalog,
-    userProperties,
     loadCatalogProperties,
     resetPropertyState,
   };

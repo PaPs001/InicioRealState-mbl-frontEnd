@@ -106,6 +106,7 @@ const styles = StyleSheet.create({
     borderColor: "#969696",
     paddingVertical: 5,
     paddingHorizontal: 10,
+    overflow: "hidden",
   },
   exportButtonSecondary: {
     width: "100%",

@@ -48,7 +48,7 @@ export function UserDashboardScreen({ area }: UserDashboardScreenProps) {
   const [isPropertyShortcutVisible, setIsPropertyShortcutVisible] =
     useState(false);
 
-  const { counts, error: countsError, retry: retryCounts } = usePropertyCounts();
+  const { counts, developmentCount, error: countsError, retry: retryCounts } = usePropertyCounts();
 
   const {
     calendarMessage,
@@ -71,7 +71,7 @@ export function UserDashboardScreen({ area }: UserDashboardScreenProps) {
     returnPath: pathname,
   });
 
-  const openPropertiesCatalog = (type: "rent" | "sale") => {
+  const openPropertiesCatalog = (type: "rent" | "sale" | "developments") => {
     router.push(`${areaConfig.basePath}/properties-list?type=${type}` as never);
   };
 
@@ -99,6 +99,11 @@ export function UserDashboardScreen({ area }: UserDashboardScreenProps) {
         accentColor: "#d4b66f",
         textColor: "#ffffff",
       },
+      development: {
+        backgroundColor: generalColors.development,
+        accentColor: "#d4b66f",
+        textColor: "#ffffff",
+      }
     }),
     [],
   );
@@ -154,7 +159,7 @@ export function UserDashboardScreen({ area }: UserDashboardScreenProps) {
               onPress={() => {
               router.push('/(users)/userAdviser/lead-tracking/selecting')
             }}>
-              <Text style={styles.propertyShortcutButtonText}>Abrir pantalla de seleccion de led</Text>
+              <Text style={styles.propertyShortcutButtonText}>Abrir pantalla de seleccion de lead</Text>
             </Pressable>
             {isCoordinator ? <Pressable
               style={styles.propertyShortcutButton}
@@ -194,8 +199,10 @@ export function UserDashboardScreen({ area }: UserDashboardScreenProps) {
           area={area}
           rentSummary={{ propertyCount: counts?.rent ?? null }}
           saleSummary={{ propertyCount: counts?.sale ?? null }}
+          developmentSummary={{ propertyCount: developmentCount ?? null}}
           onOpenRent={() => openPropertiesCatalog("rent")}
           onOpenSale={() => openPropertiesCatalog("sale")}
+          onOpenDevelopment={() => openPropertiesCatalog("developments")}
           heroColors={heroColors}
           styles={styles}
         />

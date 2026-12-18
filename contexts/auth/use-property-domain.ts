@@ -3,7 +3,6 @@ import type { PropertyDomain } from './types'
 
 export function usePropertyDomain(): PropertyDomain {
   const {
-    userProperties,
     catalogProperties,
     catalogResetVersion,
     hasMoreCatalog,
@@ -17,7 +16,6 @@ export function usePropertyDomain(): PropertyDomain {
   } = useAuth()
 
   return {
-    userProperties,
     catalogProperties,
     catalogResetVersion,
     hasMoreCatalog,
