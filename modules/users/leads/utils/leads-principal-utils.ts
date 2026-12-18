@@ -1,4 +1,4 @@
-import type { LeadStatus, PropertyLead } from '@/lib/types'
+import type { LeadStatus, PropertyLead } from "@/modules/users/leads/types/lead";
 
 export function getParamValue(value?: string | string[]) {
   if (Array.isArray(value)) return value[0] ?? ''

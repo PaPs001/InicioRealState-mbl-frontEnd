@@ -10,7 +10,7 @@ import type {
   PropertyMarkerResponse,
   SelectedPropertyResponse,
 } from "../types/Property/property.response";
-import * as normalizeFunctions from "@/lib/utils/property-catalog";
+import * as normalizeFunctions from "@/modules/users/properties/utils/property-catalog";
 import { getPropertyImageUri } from "../services/property-image-source";
 
 type CardSource = Omit<

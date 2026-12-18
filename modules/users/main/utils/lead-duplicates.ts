@@ -1,5 +1,5 @@
 import type { DuplicateLeadCandidate } from "@/lib/api";
-import type { PropertyLead } from "@/lib/types";
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
 const phoneDigits = (value: string) => value.replace(/\D/g, "");

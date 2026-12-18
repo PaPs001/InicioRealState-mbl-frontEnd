@@ -17,7 +17,8 @@ import type {
   DuplicateLeadCandidate,
   SelectedGoogleCalendar,
 } from "@/lib/api";
-import type { DatePropertyCard, PropertyLead } from "@/lib/types";
+import type { DatePropertyCard } from "@/modules/users/properties/types/property";
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 
 import { FilterChip } from "@/components/FilterChip";
 import type { LeadTrackingStatus } from "@/modules/users/leads/constants/lead-tracking-statuses";

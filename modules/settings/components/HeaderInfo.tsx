@@ -4,7 +4,7 @@ import type { SvgProps } from 'react-native-svg'
 
 import { icons } from '@/assets'
 import type { OperationMode } from '../types'
-import type { AgentLeadNotion } from '@/lib/types'
+import type { AgentLeadNotion } from "@/lib/types/user";
 import { SettingsOption } from './SettingsOption'
 import { styles } from './styles/HeaderInfo.style'
 

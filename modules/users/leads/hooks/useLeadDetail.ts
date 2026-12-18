@@ -6,7 +6,7 @@ import {
   setBackendLeadV2NextAction,
   type BackendLeadV2FollowingRecord,
 } from "@/lib/api";
-import type { PropertyLead } from "@/lib/types";
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 import { cacheLeadRecords } from "../services/lead-record-cache";
 import { getSelectedLeadInformation, mapBackendLeadToPropertyLead } from "@/lib/api/endpoints/leads";
 

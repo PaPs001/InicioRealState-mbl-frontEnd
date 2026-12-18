@@ -23,7 +23,7 @@ import {
   REGISTER_VERIFICATION_CODE_LENGTH,
   REGISTER_VERIFICATION_RESEND_SECONDS,
   requestRegisterVerificationCode,
-} from '@/lib/services/register-user-verification'
+} from "@/modules/auth/services/registration/register-user-verification";
 import { registerOwnerVerifyStyles } from './verify.styles'
 export default function RegisterOwnerVerifyScreen() {
   const router = useRouter()

@@ -27,7 +27,8 @@ export function isLeadV2CreateFormValid(form: LeadV2CreateForm) {
       form.operation,
     ].every((value) => value.trim().length > 0) &&
     (LEAD_TRACKING_STATUSES as readonly string[]).includes(form.status) &&
-    (LEAD_ORIGINS as readonly string[]).includes(form.origin)
+    (LEAD_ORIGINS as readonly string[]).includes(form.origin) &&
+    (form.operation === "rent" || form.operation === "sale")
   );
 }
 
@@ -39,7 +40,7 @@ export const emptyLeadV2CreateForm: LeadV2CreateForm = {
   lastContactDate: "",
   estimatedBudget: "",
   origin: "Referido",
-  operation: "renta",
+  operation: "rent",
   nationality: "",
   propertyOfInterestId: "",
 };

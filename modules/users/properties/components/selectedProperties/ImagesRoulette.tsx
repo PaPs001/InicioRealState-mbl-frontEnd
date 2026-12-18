@@ -5,7 +5,7 @@ import { styles } from "./styles/ImagesRoulette.style";
 
 import { capitalizeFirstLetter } from "@/modules/users/main/utils/dashboard-formatters";
 import { icons } from "@/assets";
-import { removeEmojis } from "@/lib/utils";
+import { removeEmojis } from "@/lib/utils/text";
 import { Download } from "lucide-react-native";
 
 const MAX_VISIBLE_IMAGES = 4;

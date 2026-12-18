@@ -1,5 +1,5 @@
 import { getLeadPage, type LeadPageFilters } from '@/lib/api/endpoints/leads'
-import type { PropertyLead } from '@/lib/types'
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 
 function checkAborted(signal?: AbortSignal) {
   if (signal?.aborted) {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 
 import { AppModal } from '@/components/AppModal'
-import type { AgentLeadNotion } from '@/lib/types'
+import type { AgentLeadNotion } from "@/lib/types/user";
 
 import { styles } from './styles/NotionModal.style'
 

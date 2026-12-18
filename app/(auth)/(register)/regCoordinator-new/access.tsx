@@ -19,8 +19,8 @@ import {
   getRegisterAccessParams,
   getRegisterClientTypeFromRoute,
   isRegisterAccessFormValid,
-  type RegisterAccessField,
-} from '@/lib/services/register-user-access'
+} from "@/modules/auth/utils/registration/register-user-access";
+import { type RegisterAccessField } from "@/modules/auth/types/registration";
 import { registerOwnerAccessStyles } from './access.styles'
 
 export default function RegisterOwnerAccessScreen() {

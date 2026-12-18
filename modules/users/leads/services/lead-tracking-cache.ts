@@ -19,6 +19,15 @@ export class LeadTrackingCache {
     this.pending.clear();
   };
 
+  peek<T>(key: string): T | undefined {
+    const entry = this.entries.get(key);
+    return entry && entry.expiresAt > Date.now() ? entry.value as T : undefined;
+  }
+
+  set<T>(key: string, value: T, ttl = LEAD_CACHE_TTL) {
+    this.entries.set(key, { value, expiresAt: Date.now() + ttl });
+  }
+
   async get<T>(key: string, load: () => Promise<T>): Promise<T> {
     const entry = this.entries.get(key);
     if (entry && entry.expiresAt > Date.now()) return entry.value as T;

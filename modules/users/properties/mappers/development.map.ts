@@ -12,7 +12,7 @@ import type {
   DevelopmentModel,
   SelectedDevelopmentMapped,
 } from "../types/Development/development.model";
-import { formattedBed, formatText, parseCount } from "@/lib/utils/property-catalog";
+import { formattedBed, formatText, parseCount } from "@/modules/users/properties/utils/property-catalog";
 
 const text = (value: unknown): string =>
   typeof value === "string" ? value : "";

@@ -1,4 +1,4 @@
-import type { DatePropertyCard } from "@/lib/types";
+import type { DatePropertyCard } from "@/modules/users/properties/types/property";
 import type { PropertyDetailRoom } from "../types/Property/property.model";
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ImageViewport } from "../services/image-viewport";
@@ -34,6 +34,7 @@ import { generalColors, textColor } from "@/theme";
 import { AppModal } from "@/components/AppModal";
 import { usePropertyCatalogImage } from "../hooks/useFileProperties";
 import { LoadingOverlay } from "@/components/LoadingOverlay";
+import { ModalListTemplates } from "@/modules/templates/components/modalListTemplates";
 import { Ruler, Scaling } from "lucide-react-native";
 
 export const PropertiesList = () => {
@@ -52,7 +53,7 @@ export const PropertiesList = () => {
 
   const imageDownload = useDownloadImages(propertyId);
 
-  const { generateAndShareImage, isGeneratingImage } =
+  const { generateAndShareImage, isGeneratingImage, templatePicker, openTemplatePicker } =
     usePropertyCatalogImage(propertyId);
 
   const { property, isLoading, error, errorCode, isRefreshing, refresh } =
@@ -243,7 +244,7 @@ export const PropertiesList = () => {
           downloadDisabled={!propertyId || !downloadableImages.length}
           isDownloading={imageDownload.isDownloading}
           onFavorite={() => {}}
-          onShare={() => void generateAndShareImage()}
+          onShare={openTemplatePicker}
           onOpenGallery={() => {
             if (property.images.length > 1) setSeeGalleryImages(true);
           }}
@@ -643,6 +644,15 @@ export const PropertiesList = () => {
             void imageDownload.downloadAllImages(downloadableImages);
           }
         }}
+      />
+      <ModalListTemplates
+        visible={templatePicker.visible}
+        templates={templatePicker.templates}
+        isLoading={templatePicker.isLoading}
+        error={templatePicker.error}
+        onClose={templatePicker.close}
+        onRetry={() => void templatePicker.retry()}
+        onSelect={(templateId) => void generateAndShareImage(templateId)}
       />
       <LoadingOverlay
         visible={isGeneratingImage}

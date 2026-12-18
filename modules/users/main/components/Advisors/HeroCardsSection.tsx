@@ -1,16 +1,21 @@
 import { View } from "react-native";
 import { HeroCards } from "./HeroCards";
-// Legacy opportunity card: import { formatCurrency } from "@/lib/utils";
 
 type HeroCardsSectionProps = {
   operationMode: string;
   area: "adviser" | "coordinator";
-  rentSummary: { propertyCount: number | null; /* opportunityAmount: number; */ };
-  saleSummary: { propertyCount: number | null; /* opportunityAmount: number; */ };
+  rentSummary: {
+    propertyCount: number | null; /* opportunityAmount: number; */
+  };
+  saleSummary: {
+    propertyCount: number | null; /* opportunityAmount: number; */
+  };
+  developmentSummary: { propertyCount: number | null };
   onOpenRent: () => void;
   onOpenSale: () => void;
   heroColors: any;
   styles: any;
+  onOpenDevelopment: () => void;
 };
 
 export function HeroCardsSection({
@@ -21,6 +26,8 @@ export function HeroCardsSection({
   onOpenSale,
   heroColors,
   styles,
+  developmentSummary,
+  onOpenDevelopment,
 }: HeroCardsSectionProps) {
   const activeHeroColors =
     operationMode === "sale" ? heroColors.sale : heroColors.rent;
@@ -34,33 +41,54 @@ export function HeroCardsSection({
       ? saleSummary.opportunityAmount
       : rentSummary.opportunityAmount;
   */
+ const canSeeBoth = operationMode === "sale";
   return (
-    <View style={styles.heroCards}>
+    <View key={operationMode} style={styles.heroCards}>
       {operationMode === "both" ? (
         <>
+          <View style={styles.topHeroCards}>
+            <HeroCards
+              Summary={rentSummary.propertyCount}
+              OnPress={onOpenRent}
+              colors={heroColors.rent}
+              titleLabel={"RENTAS"}
+            />
+            <HeroCards
+              Summary={saleSummary.propertyCount}
+              OnPress={onOpenSale}
+              colors={heroColors.sale}
+              titleLabel="MERCADO ABIERTO"
+            />
+          </View>
           <HeroCards
-            Summary={rentSummary.propertyCount}
-            OnPress={onOpenRent}
-            colors={heroColors.rent}
-            titleLabel={"RENTAS"}
-          />
-          <HeroCards
-            Summary={saleSummary.propertyCount}
-            OnPress={onOpenSale}
-            colors={heroColors.sale}
-            titleLabel="MERCADO ABIERTO"
+            Summary={developmentSummary.propertyCount}
+            OnPress={onOpenDevelopment}
+            colors={heroColors.development}
+            titleLabel="DESARROLLOS"
           />
         </>
       ) : (
         <>
-          <HeroCards
-            OnPress={operationMode === "sale" ? onOpenSale : onOpenRent}
-            Summary={activeHeroSummary}
-            colors={activeHeroColors}
-            titleLabel={
-              operationMode === "sale" ? "MERCADO ABIERTO" : "RENTAS"
-            }
-          />
+          <View style={
+            canSeeBoth && styles.topHeroCards
+          }>
+            <HeroCards
+              OnPress={operationMode === "sale" ? onOpenSale : onOpenRent}
+              Summary={activeHeroSummary}
+              colors={activeHeroColors}
+              titleLabel={
+                operationMode === "sale" ? "MERCADO ABIERTO" : "RENTAS"
+              }
+            />
+            {operationMode === "sale" ? (
+              <HeroCards
+                Summary={developmentSummary.propertyCount}
+                OnPress={onOpenDevelopment}
+                colors={heroColors.development}
+                titleLabel="DESARROLLOS"
+              />
+            ) : null}
+          </View>
         </>
       )}
       {/*{area === "coordinator" ? (

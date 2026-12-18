@@ -3,7 +3,7 @@ import type {
   LeadSearchIntent,
   LeadV2StatusSource,
   PropertyLead,
-} from "@/lib/types";
+} from "@/modules/users/leads/types/lead";
 import { File } from "expo-file-system";
 import { Platform } from "react-native";
 import {
@@ -15,7 +15,11 @@ import {
 } from "@/modules/users/leads/constants/lead-tracking-statuses";
 import { API_URLS, coreApi, fetchWithAuthRetry } from "../client";
 import type { MetricData } from "@/modules/users/leads/types/leads.model";
-import type { MetricDataResponse, SelectedLeadResponse, UsersInformationResponse } from "@/modules/users/leads/types/leads.response";
+import type {
+  MetricDataResponse,
+  SelectedLeadResponse,
+  UsersInformationResponse,
+} from "@/modules/users/leads/types/leads.response";
 import { mapMetrics } from "@/modules/users/leads/mappers/metrics.mapper";
 import { cacheLeadRecords } from "@/modules/users/leads/services/lead-record-cache";
 import { leadTrackingCache } from "@/modules/users/leads/services/lead-tracking-cache";
@@ -173,7 +177,7 @@ export type UpdateBackendLeadV2Payload = Partial<{
 }>;
 
 export type SetBackendLeadV2StatusPayload = {
-  status: LeadTrackingStatus;
+  newStatus: LeadTrackingStatus;
 };
 
 export type SetBackendLeadV2StatusResponse = {
@@ -185,7 +189,13 @@ export type SetBackendLeadV2NextActionPayload = {
   nextActionAt: string;
 };
 
-export type DeleteBackendLeadV2RecordsResult = {
+export type DeleteLeadInput = {
+  name: string;
+  leadId: string;
+  notionId?: string;
+};
+
+export type DeleteLeadsResult = {
   deleted: true;
   deletedLeadIds: string[];
   appointmentsUnlinked: number;
@@ -424,6 +434,8 @@ export function mapBackendFollowUpToLeadFollowUp(
   };
 }
 export type LeadPageFilters = {
+  isRecharge?: boolean;
+  type?: "rent" | "sale";
   userId?: string;
   status?: string;
   origin?: string;
@@ -431,11 +443,14 @@ export type LeadPageFilters = {
 };
 
 export type LeadPage = {
+  count?: LeadOriginCount[];
   leads: PropertyLead[];
   nextCursor: string | null;
   haveOtherPage: boolean;
   limit: number;
 };
+
+export type LeadOriginCount = { _id: string | null; total: number };
 
 export async function getLeadPage(
   filters: LeadPageFilters,
@@ -444,16 +459,18 @@ export async function getLeadPage(
 ): Promise<LeadPage> {
   const params = new URLSearchParams();
   const { cursor } = filters;
+  params.set("isRecharge", String(filters.isRecharge ?? false));
   const status = normalizeLeadStatusFilter(filters.status);
   const origin = filters.origin?.trim();
   const userId = filters.userId?.trim();
-  Object.entries({ status, origin, cursor, agentId: userId }).forEach(([key, value]) => {
+  Object.entries({ status, origin, cursor, agentId: userId, type: filters.type }).forEach(([key, value]) => {
     // The cursor is opaque: preserve the exact string supplied by the server.
     if (value !== undefined && value !== "")
       params.set(key, value);
   });
   const query = params.toString();
   const response = await coreApi<{
+    count?: LeadOriginCount[];
     leads: BackendLead[];
     nextCursor: string | null;
     haveOtherPage: boolean;
@@ -525,11 +542,23 @@ export async function updateBackendLeadV2Record(
   return mapBackendLeadToPropertyLead(lead);
 }
 
-export async function deleteBackendLeadV2Records(
-  leadIds: string[],
+export async function deleteLeads(
+  leads: DeleteLeadInput[],
   token?: string | null,
-): Promise<DeleteBackendLeadV2RecordsResult> {
-  const result = await coreApi<DeleteBackendLeadV2RecordsResult>("/leads-v2", {
+): Promise<DeleteLeadsResult> {
+  if (leads.length === 0) {
+    throw new Error("Selecciona al menos un lead para eliminar.");
+  }
+  const leadIds = leads.map((lead) => {
+    const name = lead.name.trim();
+    const leadId = lead.leadId.trim();
+    const notionId = lead.notionId?.trim();
+    if (!name || !leadId) {
+      throw new Error("El nombre y el ID del lead son obligatorios para eliminarlo.");
+    }
+    return { name, leadId, ...(notionId ? { notionId } : {}) };
+  });
+  const result = await coreApi<DeleteLeadsResult>("/leads-v2", {
     method: "DELETE",
     token: token ?? undefined,
     body: { leadIds },
@@ -543,12 +572,12 @@ export async function setBackendLeadV2Status(
   payload: SetBackendLeadV2StatusPayload,
   token?: string | null,
 ): Promise<SetBackendLeadV2StatusResponse> {
-  if (!isLeadTrackingStatus(payload.status)) {
+  if (!isLeadTrackingStatus(payload.newStatus)) {
     throw new Error("Selecciona uno de los estatus disponibles.");
   }
 
-  const response = await coreApi<{ lead: BackendLead }>(
-    `/leads-v2/${leadId}/status`,
+  const lead = await coreApi<BackendLead>(
+    `/leads-v2/update/status/${encodeURIComponent(leadId)}`,
     {
       method: "POST",
       token: token ?? undefined,
@@ -558,7 +587,7 @@ export async function setBackendLeadV2Status(
 
   leadTrackingCache.clear();
   return {
-    lead: mapBackendLeadToPropertyLead(response.lead),
+    lead: mapBackendLeadToPropertyLead(lead),
   };
 }
 
@@ -668,10 +697,15 @@ export async function getLeadsMetrics(
   token: string,
   signal?: AbortSignal,
   userId?: string,
+  type?: "rent" | "sale",
 ): Promise<MetricData> {
   const selectedUserId = userId?.trim();
+  const params = new URLSearchParams();
+  if (selectedUserId) params.set("agentId", selectedUserId);
+  if (type) params.set("typeOperation", type);
+  const query = params.toString();
   const response = await coreApi<MetricDataResponse[]>(
-    selectedUserId ? `/leads-v2/metrics?agentId=${encodeURIComponent(selectedUserId)}` : "/leads-v2/metrics",
+    `/leads-v2/metrics${query ? `?${query}` : ""}`,
     {
       token,
       signal,

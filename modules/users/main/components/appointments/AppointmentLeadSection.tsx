@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Text, TextInput, TouchableOpacity, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 import { FilterChip } from "@/components/FilterChip";
-import type { PropertyLead } from "@/lib/types";
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 import {
   LEAD_TRACKING_STATUSES,
   type LeadTrackingStatus,

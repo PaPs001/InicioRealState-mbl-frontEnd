@@ -9,7 +9,7 @@ import {
 import { normalizeLeadStatusFilter } from "../constants/lead-tracking-statuses";
 import { LeadTrackingStore } from "../services/lead-tracking-store";
 
-type Options = Omit<LeadPageFilters, "cursor"> & { loadLeads?: boolean };
+type Options = Omit<LeadPageFilters, "cursor" | "isRecharge"> & { loadLeads?: boolean };
 
 export function useLeadTracking(options: Options = {}) {
   const { authToken, currentUser } = useSessionDomain();
@@ -25,13 +25,14 @@ export function useLeadTracking(options: Options = {}) {
   const status = normalizeLeadStatusFilter(options.status);
   const origin = options.origin?.trim() || undefined;
   const userId = options.userId?.trim() || undefined;
+  const type = options.type;
   const loadLeads = options.loadLeads ?? true;
 
   useFocusEffect(
     useCallback(() => {
-      store.start({ token: authToken, metricsAgentName, status, origin, userId, loadLeads });
+      store.start({ token: authToken, metricsAgentName, status, origin, userId, type, loadLeads });
       return store.stop;
-    }, [store, authToken, metricsAgentName, status, origin, userId, loadLeads]),
+    }, [store, authToken, metricsAgentName, status, origin, userId, type, loadLeads]),
   );
 
   return { ...snapshot, reload: store.reload, loadMore: store.loadMore };

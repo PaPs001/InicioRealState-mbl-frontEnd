@@ -10,7 +10,7 @@ import {
   finishPasswordReset,
   getPasswordResetErrorMessage,
   validateNewPassword,
-} from '@/lib/services/password-reset'
+} from "@/modules/auth/services/password-reset";
 
 export default function PasswordResetPasswordScreen() {
   const params = useLocalSearchParams<{ email?: string; resetToken?: string }>()

@@ -1,6 +1,6 @@
 import { FlatList, Text, TouchableOpacity, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
-import type { DatePropertyCard } from "@/lib/types";
+import type { DatePropertyCard } from "@/modules/users/properties/types/property";
 import { getPropertyDisplayName } from "../../utils/dashboard-formatters";
 import { styles } from "../styles/appointmentCreateModal.style";
 

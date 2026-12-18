@@ -1,5 +1,5 @@
 import type { GoogleCalendarDate } from "@/lib/api";
-import type { Property } from "@/lib/types";
+import type { Property } from "@/modules/users/properties/types/property";
 
 import type { AppointmentPreviewItem } from "@/modules/users/main/types";
 import { Linking } from "react-native";

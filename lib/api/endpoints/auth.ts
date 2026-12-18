@@ -6,14 +6,8 @@ import {
   sanitizeAuthLog,
   type ApiDebugLogEntry,
 } from "../client";
-import type {
-  RegisterRequest,
-  RegisterResponse,
-  LoginRequest,
-  LoginResponse,
-  User,
-  BackendUserRole,
-} from "@/lib/types";
+import type { RegisterRequest, RegisterResponse, LoginRequest, LoginResponse } from "@/modules/auth/types/auth";
+import type { User, BackendUserRole } from "@/lib/types/user";
 
 import { File } from "expo-file-system";
 

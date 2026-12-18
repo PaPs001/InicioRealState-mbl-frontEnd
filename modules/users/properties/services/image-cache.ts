@@ -1,6 +1,6 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { Platform } from "react-native";
-import { cacheUploadedFile } from "@/lib/services/uploaded-file-cache";
+import { cacheUploadedFile } from "@/lib/services/files/uploaded-file-cache";
 import { getPropertyImageKey } from "./property-image-source";
 import { ImageRequestQueue } from "./image-request-queue";
 

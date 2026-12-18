@@ -15,7 +15,7 @@ import type {
 } from "@/modules/users/main/types";
 import { icons } from "@/assets";
 import { generalColors, textColor } from "@/theme";
-import { capitalizeWords } from "@/lib/utils";
+import { capitalizeWords } from "@/lib/utils/text";
 import { getAppointmentTypeConfig } from "@/lib/config/appointment-Types";
 
 export function PriorityCard({

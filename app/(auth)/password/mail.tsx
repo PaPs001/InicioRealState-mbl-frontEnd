@@ -20,7 +20,7 @@ import {
   getPasswordResetErrorMessage,
   requestPasswordReset,
   validatePasswordResetEmail,
-} from "@/lib/services/password-reset";
+} from "@/modules/auth/services/password-reset";
 import { icons } from "@/assets";
 import { checkEmailExists } from "@/lib/api";
 import { generalColors, textColor } from "@/theme";

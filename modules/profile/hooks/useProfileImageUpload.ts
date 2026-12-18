@@ -9,8 +9,8 @@ import {
   deleteUploadedProfileImage,
   uploadProfileImage,
 } from '@/lib/api'
-import { cacheUploadedFile } from '@/lib/services/uploaded-file-cache'
-import { updateProfilePhotoCache } from '@/lib/services/profile-photo-cache'
+import { cacheUploadedFile } from "@/lib/services/files/uploaded-file-cache";
+import { updateProfilePhotoCache } from "@/modules/profile/services/profile-photo-cache";
 import type { ProfileImageTarget, SelectedProfileImage } from '../types'
 import { validateAgentPresentationImage } from '../utils/validateAgentPresentationImage'
 

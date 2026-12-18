@@ -21,7 +21,7 @@ import { mockProperty } from "@/modules/users/properties/temporalMock";
 import type {
   SelectedPropertyMapped,
 } from "@/modules/users/properties/types/Property/property.model";
-import { extractAmenities } from "@/lib/utils/property-catalog";
+import { extractAmenities } from "@/modules/users/properties/utils/property-catalog";
 
 const property: SelectedPropertyMapped = {
   id: "mock-property",

@@ -1,5 +1,5 @@
 import { coreApi } from "../client";
-import type { LeadSearchIntent } from "@/lib/types";
+import type { LeadSearchIntent } from "@/modules/users/leads/types/lead";
 import type { AppointmentType } from "@/lib/config/appointment-Types";
 import type { AppointmentSubdivision } from "@/lib/config/appointment-Types";
 import type { LeadTrackingStatus } from "@/modules/users/leads/constants/lead-tracking-statuses";

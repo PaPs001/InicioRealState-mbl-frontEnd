@@ -1,6 +1,7 @@
 import {usePathname} from 'expo-router'
 
-import type {DatePropertyCard, PropertyLead} from '@/lib/types'
+import type { DatePropertyCard } from "@/modules/users/properties/types/property";
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 import {useOperationMode} from '@/modules/settings'
 import {AppointmentCreateModal} from './AppointmentCreateModal'
 import {useAppointmentCreateFlow} from '../hooks/useAppointmentCreateFlow'

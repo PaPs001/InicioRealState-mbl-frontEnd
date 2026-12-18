@@ -17,7 +17,7 @@ import {
 } from "../constants/lead-tracking-layout";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import type { PropertyLead } from "@/lib/types";
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 import { getLeadPropertyLabel } from "../utils/leads-principal-utils";
 import { LeadCard } from "../components/leadsTracking/leadcard";
 import { LeadActionsModal } from "../components/leadsTracking/LeadActionsModal";
@@ -34,17 +34,26 @@ import { LeadCreateModal } from "../components/LeadPrincipalScreen/LeadCreateMod
 import { useCreateLead } from "../hooks/useCreateLead";
 import { isLeadStatus } from "../constants/lead-tracking-statuses";
 import { LeadListLoadingFooter } from "../components/LeadListLoadingFooter";
+import { useSessionDomain } from "@/contexts/auth/use-session-domain";
 
 export const LeadTrackingScreen = () => {
   const routes = useLeadTrackingRoutes();
+  const { currentUser } = useSessionDomain();
+  const isViewingOwnLeads =
+    !routes.userId || routes.userId === currentUser?.id;
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [actionLead, setActionLead] = useState<PropertyLead | null>(null);
   const isSearching = Boolean(searchQuery.trim());
+  const [operationFilter, setOperationFilter] = useState<"all" | "rent" | "sale">("all");
   const {
     leads: records, isLoading, error, reload, metrics, isMetricsLoading, metricsError,
     haveOtherPage, isLoadingMore, loadMore, loadMoreError,
-  } = useLeadTracking({ loadLeads: isSearching, userId: routes.userId });
+  } = useLeadTracking({
+    loadLeads: isSearching,
+    userId: routes.userId,
+    type: operationFilter === "all" ? undefined : operationFilter,
+  });
   const {
     createLeadError,
     duplicateCheck,
@@ -59,7 +68,6 @@ export const LeadTrackingScreen = () => {
     submitCreateLead,
   } = useCreateLead({ mode: routes.mode, onCreated: reload });
   
-  const [operationFilter, setOperationFilter] = useState<"all" | "rent" | "sale">("all")
   useEffect(() => {
     setSearchQuery("");
     setIsSearchOpen(false);
@@ -67,10 +75,7 @@ export const LeadTrackingScreen = () => {
     setOperationFilter("all");
   }, [routes.userId]);
   
-  const filteredRecords = records.filter((lead) => {
-    return operationFilter === "all" || lead.operation === operationFilter
-  })
-  const searchResults = searchTrackingLeadsByName(filteredRecords, searchQuery);
+  const searchResults = searchTrackingLeadsByName(records, searchQuery);
   const scrollMetrics = useRef({ height: 0, contentHeight: 0, offset: 0 });
   const loadNextPageIfNeeded = () => {
     const { height, contentHeight, offset } = scrollMetrics.current;
@@ -539,7 +544,7 @@ export const LeadTrackingScreen = () => {
           onChanged={reload}
         />
       ) : null}
-      {!routes.userId ? <Pressable
+      {isViewingOwnLeads ? <Pressable
         style={styles.createLeadButton}
         accessibilityRole="button"
         accessibilityLabel="Crear nuevo lead"

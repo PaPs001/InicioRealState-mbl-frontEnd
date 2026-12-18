@@ -118,8 +118,11 @@ export const styles = StyleSheet.create({
   },
   heroCards: {
     marginTop: 14,
-    flexDirection: 'row',
     gap: 5,
+  },
+  topHeroCards: {
+    flexDirection: 'row',
+    gap: 5
   },
   earningsCard: {
     flex: 1,

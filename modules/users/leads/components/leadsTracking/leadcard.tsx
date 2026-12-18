@@ -1,7 +1,7 @@
 import { textSize } from '@/theme/typography'
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { icons } from "@/assets";
-import type { PropertyLead } from "@/lib/types";
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 import {
   getLeadOrigin,
   getLeadOriginColors,
@@ -36,7 +36,7 @@ export const LeadCard = ({
     lead.notes?.match(/(?:^|\n)Presupuesto:\s*([^\n]+)/)?.[1] ||
     "Sin registrar";
   return (
-    <View style={styles.leadCard}>
+    <Pressable style={styles.leadCard} onPress={onOpen}>
       <View style={styles.firstSectionCard}>
         <View style={styles.leftFirstSection}>
           <View
@@ -172,7 +172,7 @@ export const LeadCard = ({
           <Text style={styles.textOptionButton}>Ver ficha</Text>
         </Pressable>
       </View>
-    </View>
+    </Pressable>
   );
 };
 

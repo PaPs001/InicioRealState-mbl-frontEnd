@@ -15,7 +15,7 @@ import { isLeadStatus } from "../constants/lead-tracking-statuses";
 import { useHideBottomNav } from "@/lib/navigation/bottom-nav-visibility";
 import { useSessionDomain } from "@/contexts/auth/use-session-domain";
 
-import type { PropertyLead } from "@/lib/types";
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 import {
   formatLeadStatus,
   getLeadPropertyLabel,

@@ -9,7 +9,7 @@ import { disconnectGoogleCalendar, getGoogleCalendarAuthUrl } from "@/lib/api";
 import type { AppCapabilities } from "@/modules/settings";
 import { LEAD_TRACKING_STATUSES, type LeadTrackingStatus } from "@/modules/users/leads/constants/lead-tracking-statuses";
 import { useCalendarData } from "@/modules/users/date/context/CalendarDataContext";
-import { LeadSearchIntent } from "@/lib/types";
+import { LeadSearchIntent } from "@/modules/users/leads/types/lead";
 import { useSessionDomain } from "@/contexts/auth/use-session-domain";
 
 type UseDashboardCalendarParams = {

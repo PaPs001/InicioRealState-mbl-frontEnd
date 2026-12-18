@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { PropertyLead } from '@/lib/types'
+import type { PropertyLead } from "@/modules/users/leads/types/lead";
 import { getAllLeadRecords } from '@/modules/users/leads/services/lead-records'
 import { isClosedLeadStatus } from '@/modules/users/leads/constants/lead-tracking-statuses'
 
