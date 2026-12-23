@@ -1,13 +1,13 @@
 import {usePathname} from 'expo-router'
 
 import type { DatePropertyCard } from "@/modules/users/properties/types/property";
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
+import type { AppointmentLeadOption } from "@/modules/users/leads/types/leads.model";
 import {useOperationMode} from '@/modules/settings'
 import {AppointmentCreateModal} from './AppointmentCreateModal'
 import {useAppointmentCreateFlow} from '../hooks/useAppointmentCreateFlow'
 
 type Props = {
-  initialLead?: PropertyLead
+  initialLead?: AppointmentLeadOption
   initialProperty?: DatePropertyCard
   onClose: () => void
   onCreated?: () => void

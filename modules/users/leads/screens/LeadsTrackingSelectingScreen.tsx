@@ -13,13 +13,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { logos, icons } from "@/assets";
 import { LeadCard } from "../components/leadsTracking/leadcard";
 import { LeadActionsModal } from "../components/leadsTracking/LeadActionsModal";
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
+import type { LeadCard as LeadCardModel } from "@/modules/users/leads/types/leads.model";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { LeadListLoadingFooter } from "../components/LeadListLoadingFooter";
 
 import { useEffect, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
-import { getLeadPropertyLabel } from "../utils/leads-principal-utils";
 import { useLeadTracking } from "../hooks/useLeadTracking";
 import { useLeadTrackingRoutes } from "../hooks/useLeadTrackingRoutes";
 import {
@@ -37,8 +36,8 @@ export const LeadsTrackingSelectingScreen = () => {
   const routes = useLeadTrackingRoutes();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [actionLead, setActionLead] = useState<PropertyLead | null>(null);
-  const listRef = useRef<FlashListRef<PropertyLead>>(null);
+  const [actionLead, setActionLead] = useState<LeadCardModel | null>(null);
+  const listRef = useRef<FlashListRef<LeadCardModel>>(null);
   const searchExpansion = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const animation = Animated.timing(searchExpansion, {
@@ -269,7 +268,6 @@ export const LeadsTrackingSelectingScreen = () => {
           <LeadCard
             lead={lead}
             onOptions={() => setActionLead(lead)}
-            propertyName={getLeadPropertyLabel(lead)}
             onOpen={() =>
               router.push({
                 pathname: routes.detail,

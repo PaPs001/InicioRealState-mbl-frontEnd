@@ -1,36 +1,42 @@
-import type { LeadTrackingStatus } from "../constants/lead-tracking-statuses";
-
-export interface leadResponse {
-  _id: string;
+// JSON contracts returned by the lead endpoints. Dates arrive as strings.
+export interface GeneralLeadsResponse {
+  _id?: string;
   id: string;
-  zone: string;
-  adsCampain: string;
-  advancePayment: string;
-  age: number;
-  agent: string;
-  birthdate: string;
-  client: string;
-  contactDate: Date;
-  createdAt: Date;
-  email: string;
-  fullName: string;
-  leadNotionId: string;
-  maritalStatus: string;
-  maxinumBudget: string;
-  minimumBudget: string;
-  monthlyIncome: string;
-  nationality: string;
-  ocupation: string;
-  operation: string;
-  origin: string;
-  phone: string;
-  propertyType: string;
-  residency: string;
-  status: LeadTrackingStatus;
-  updatedAt: string;
-  userId: string;
-  agentId: string;
-  country: string;
+  leadNotionId?: string | null;
+  fullName?: string | null;
+  agent?: string | null;
+  agentId?: string | null;
+  phone?: string | null;
+  status?: string | null;
+  origin?: string | null;
+  operation?: string | null;
+  createdAt?: string | null;
+}
+
+export interface LeadPropertyResponse {
+  id: string;
+  idNotion: string;
+  name: string;
+}
+
+export interface SelectedLeadResponse extends GeneralLeadsResponse {
+  email?: string | null;
+  firstContact?: string | null;
+  minimumBudget?: string | null;
+  maxinumBudget?: string | null;
+  interestZone?: string | null;
+  birthDate?: string | null;
+  age?: number | string | null;
+  nationality?: string | null;
+  startDate?: string | null;
+  lastContactDate?: string | null;
+  prototipe?: string | null;
+  interestDevelopment?: string | null;
+  budget?: string | null;
+  typePayment?: string | null;
+  property?: LeadPropertyResponse | null;
+  devices?: { deviceId: string; publicKey: string }[];
+  updatedAt?: string | null;
 }
 
 export type PhotoResponse = {
@@ -55,35 +61,3 @@ export interface MetricDataResponse {
   _id?: string | null;
   count: number;
 }
-
-export interface SelectedLeadResponse {
-  _id: string;
-  id: string;
-  agent: string;
-  createdAt: string;
-  email: string;
-  fullName: string;
-  leadNotionId: string;
-  origin: string;
-  phone: string;
-  status: string;  
-  updatedAt: string;
-  agentId: string;
-  lastFollowUpAt: string;
-  InterestDevelopment: string;
-  appointmentScheduled: string;
-  firstContactDate: string;
-  prototipe: string;
-}
-
-export interface GeneralLeadsResponse extends Pick<
-  SelectedLeadResponse,
-  | "_id"
-  | "id"
-  | "agent"
-  | "createdAt"
-  | "fullName"
-  | "origin"
-  | "phone"
-  | "status"
-> {}

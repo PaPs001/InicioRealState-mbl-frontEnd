@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import { styles } from "../styles/DevelopmentsListScreen";
 import { generalColors } from "@/theme";
 import { BlurView } from "expo-blur";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
 
 export const DevelopmentListScreen = ({
   embedded = false,
@@ -23,12 +24,14 @@ export const DevelopmentListScreen = ({
 } = {}) => {
   const { authToken } = useSessionDomain();
   const [developments, setDevelopments] = useState<DevelopmentCardMapped[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [localSearch, setSearch] = useState<string>("");
   const search = searchQuery ?? localSearch;
 
   useEffect(() => {
     setDevelopments([]);
-    if (!authToken) return;
+    if (!authToken) { setIsLoading(false); return; }
+    setIsLoading(true);
 
     const controller = new AbortController();
     getDevelopments(authToken, controller.signal)
@@ -46,7 +49,8 @@ export const DevelopmentListScreen = ({
             ? error.message
             : "Intenta de nuevo más tarde.",
         );
-      });
+      })
+      .finally(() => { if (!controller.signal.aborted) setIsLoading(false); });
 
     return () => controller.abort();
   }, [authToken]);
@@ -76,6 +80,7 @@ export const DevelopmentListScreen = ({
       <View style={styles.container}>
         <View style={styles.developmentsContainer}>
           <FlashList
+            ListEmptyComponent={isLoading ? <LoadingIndicator message="Cargando desarrollos..." /> : null}
             ListHeaderComponent={
               <View style={styles.headerList}>
                 <Text style={styles.developmentsTitle}>

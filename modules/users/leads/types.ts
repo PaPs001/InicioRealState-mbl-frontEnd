@@ -10,7 +10,15 @@ export type LeadV2CreateForm = {
   email: string;
   status: LeadTrackingStatus;
   lastContactDate: string;
-  estimatedBudget: string;
+  minimumBudget: string;
+  maxinumBudget: string;
+  prototipe: string;
+  firstContact: string;
+  interestZone: string;
+  birthDate: string;
+  age: string;
+  startDate: string;
+  interestDevelopment: string;
   origin: LeadOrigin | "";
   operation: string;
   nationality: string;
@@ -38,7 +46,15 @@ export const emptyLeadV2CreateForm: LeadV2CreateForm = {
   email: "",
   status: "LEAD NUEVO🥳",
   lastContactDate: "",
-  estimatedBudget: "",
+  minimumBudget: "",
+  maxinumBudget: "",
+  prototipe: "",
+  firstContact: "",
+  interestZone: "",
+  birthDate: "",
+  age: "",
+  startDate: "",
+  interestDevelopment: "",
   origin: "Referido",
   operation: "rent",
   nationality: "",

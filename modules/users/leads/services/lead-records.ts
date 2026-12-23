@@ -1,5 +1,5 @@
 import { getLeadPage, type LeadPageFilters } from '@/lib/api/endpoints/leads'
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
+import type { LeadCard as LeadCardModel } from "@/modules/users/leads/types/leads.model";
 
 function checkAborted(signal?: AbortSignal) {
   if (signal?.aborted) {
@@ -27,8 +27,8 @@ async function* leadPages(token: string, filters: Omit<LeadPageFilters, 'cursor'
 }
 
 // Appointment selectors and duplicate checks need every page, not just the first ten records.
-export async function getAllLeadRecords(token: string, signal?: AbortSignal): Promise<PropertyLead[]> {
-  const leads = new Map<string, PropertyLead>()
+export async function getAllLeadRecords(token: string, signal?: AbortSignal): Promise<LeadCardModel[]> {
+  const leads = new Map<string, LeadCardModel>()
   for await (const page of leadPages(token, {}, signal)) {
     page.forEach(lead => leads.set(lead.id, lead))
   }

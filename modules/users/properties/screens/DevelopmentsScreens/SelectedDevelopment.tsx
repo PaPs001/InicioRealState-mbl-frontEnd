@@ -8,7 +8,13 @@ import type {
 import { styles } from "../styles/SelectedDevelopment.styles";
 import { useState } from "react";
 import { generalColors } from "@/theme";
-import { ModelSelected } from "./ModelSelected";
+import { SelectedModelScreen } from "./SelectedModelScreen";
+import { AppModal } from "@/components/AppModal";
+import { getCheapestModelIndex } from "../../utils/development-models";
+import { PropertyLocationMap } from "../../components/selectedProperties/PropertyLocationMap";
+
+// Coordenadas temporales para previsualizar la ubicación del desarrollo.
+const mockDevelopmentCoordinates = { latitude: 20.96737, longitude: -89.592586 };
 
 type SelectedDevelopmentsProps = {
   onPress?: () => void;
@@ -18,6 +24,37 @@ type SelectedDevelopmentsProps = {
   onFavorite?: () => void;
 };
 
+export const mockIncludedModel = [
+  "Recamara en planta baja",
+  "Persianas",
+  "Cocina Integral",
+  "Patio",
+  "Area de lavado",
+];
+
+export const imagesDevelopment = [
+  {
+    uri: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80",
+    name: "Fachada",
+  },
+  {
+    uri: "https://images.unsplash.com/photo-1572331165267-854da2b10ccc?auto=format&fit=crop&w=1200&q=80",
+    name: "Alberca",
+  },
+  {
+    uri: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=80",
+    name: "Acceso",
+  },
+  {
+    uri: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=80",
+    name: "Área común",
+  },
+  {
+    uri: "https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1200&q=80",
+    name: "Exterior",
+  },
+];
+
 export const SelectedDevelopments = ({
   onPress,
   onSend,
@@ -26,7 +63,7 @@ export const SelectedDevelopments = ({
   developmentModel,
 }: SelectedDevelopmentsProps) => {
   const [selectedModelIndex, setSelectedModelIndex] = useState<number | null>(
-    null,
+    () => getCheapestModelIndex(developmentModel),
   );
   const [showModel, setShowModel] = useState(false);
   const selectedModel =
@@ -36,9 +73,9 @@ export const SelectedDevelopments = ({
 
   if (showModel && selectedModel) {
     return (
-      <ModelSelected
-        ubication={developmentData.location}
-        modelData={selectedModel}
+      <SelectedModelScreen
+        key={selectedModel.id}
+        modelId={selectedModel.id}
         onBack={() => setShowModel(false)}
       />
     );
@@ -50,6 +87,7 @@ export const SelectedDevelopments = ({
       <View style={styles.container}>
         <ScrollView
           scrollEnabled
+          removeClippedSubviews={false}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.developmentContainer}
         >
@@ -70,38 +108,72 @@ export const SelectedDevelopments = ({
             <Text numberOfLines={2} style={styles.titleDevelopment}>
               {developmentData.name}
             </Text>
-            <View style={styles.ubicationContainer}>
-              <icons.Place width={15} height={15} />
-              <Text style={styles.ubicationText}>
-                {developmentData.neighborhoodName},{" "}
-                {developmentData.locationState}
-              </Text>
-            </View>
             {/**{developmentData.sellStatus ? (
               <Text style={styles.ubicationText}>
-                {developmentData.sellStatus}
+              {developmentData.sellStatus}
               </Text>
-            ) : null}
-            {developmentData.rangeRooms ? (
-              <Text style={styles.ubicationText}>
+              ) : null}
+              {developmentData.rangeRooms ? (
+                <Text style={styles.ubicationText}>
                 Recámaras: {developmentData.rangeRooms}
-              </Text>
-            ) : null}**/}
+                </Text>
+                ) : null}**/}
           </View>
           <View style={styles.firstSectionContainer}>
-            {developmentData.description ? (
-              <View style={styles.descriptionContainer}>
-                <Text style={styles.titleSections}>Conoce el desarrollo</Text>
-                <Text style={styles.descriptionText}>
-                  {developmentData.description}
+            <View style={styles.firstSectionInformation}>
+              <View style={styles.ubicationContainer}>
+                <icons.Place width={15} height={15} />
+                <Text
+                  style={styles.ubicationText}
+                  adjustsFontSizeToFit
+                  numberOfLines={1}
+                >
+                  {developmentData.neighborhoodName},{" "}
+                  {developmentData.locationState}
                 </Text>
               </View>
-            ) : null}
+              {developmentData.description ? (
+                <DevelopmentDescription
+                  key={developmentData.description}
+                  description={developmentData.description}
+                />
+              ) : null}
+            </View>
             {firstImage ? (
               <View style={styles.imageContainer}>
                 <Image style={styles.image} source={{ uri: firstImage.url }} />
               </View>
             ) : null}
+          </View>
+          <View style={styles.secondSectionContainer}>
+            <Text style={styles.sectionTitle}>Galeria del desarrollo</Text>
+            <ScrollView
+              scrollEnabled
+              showsHorizontalScrollIndicator={false}
+              horizontal
+              contentContainerStyle={styles.galleryContainer}
+            >
+              {imagesDevelopment.map((gallery, index) => (
+                <View
+                  style={styles.galleryBlock}
+                  key={`${gallery.uri}-${index}`}
+                >
+                  <Image
+                    style={styles.galleryImage}
+                    source={{ uri: gallery.uri }}
+                  />
+                  <View style={styles.galleryTextContainer}>
+                    <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      style={styles.galleryText}
+                    >
+                      {gallery.name}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
           </View>
           {hasMultipleImages && (
             <View style={styles.secondSectionContainer}>
@@ -136,7 +208,7 @@ export const SelectedDevelopments = ({
             </View>
           )}
           <View style={styles.thirdSection}>
-            <Text style={styles.titleSections}>Modelos disponibles</Text>
+            <Text style={styles.sectionTitle}>Modelos disponibles</Text>
             <ScrollView
               contentContainerStyle={styles.modelsContainer}
               horizontal
@@ -211,18 +283,6 @@ export const SelectedDevelopments = ({
                           {hasPriceRange ? `Hasta ${maxPrice}` : maxPrice}
                         </Text>
                       )}
-                    {/** {model.price != null && (
-                      <Text
-                        style={[
-                          styles.priceModelText,
-                          isSelected && {
-                            color: generalColors.white,
-                          },
-                        ]}
-                      >
-                        ${model.price.toLocaleString("es-MX")}
-                      </Text>
-                    )}**/}
                   </Pressable>
                 );
               })}
@@ -231,6 +291,7 @@ export const SelectedDevelopments = ({
               <View style={styles.modelInformationBlock}>
                 {/** Tarjeta de informacion del modelo seleccionado */}
                 <Pressable
+                  disabled={!selectedModel.id}
                   onPress={() => setShowModel(true)}
                   style={styles.insideBlock}
                 >
@@ -262,18 +323,7 @@ export const SelectedDevelopments = ({
                         </Text>
                       </View>
                     </View>
-                    {/**{selectedModel.view ? (
-                      <Text style={styles.contentText}>
-                        {selectedModel.view}
-                      </Text>
-                    ) : null}
-                    {selectedModel.status ? (
-                      <Text style={styles.contentText}>
-                        {selectedModel.status}
-                      </Text>
-                    ) : null}**/}
                     <View style={styles.contentContainer}>
-                      {" "}
                       {/** datos de numero de habitaciones del modelo */}
                       <View style={styles.contentBlock}>
                         <icons.ActionIcon />
@@ -344,13 +394,21 @@ export const SelectedDevelopments = ({
                         </Text>
                       </View>
                     </View>
-                    {selectedModel.has.length > 0 && (
+                    {mockIncludedModel.length > 0 && (
                       <View style={styles.addedContainer}>
                         <Text style={styles.addedText}>Incluye</Text>
                         <View style={styles.addedAmenitiesContainer}>
-                          {selectedModel.has.slice(0, 4).map((things) => (
+                          {mockIncludedModel.slice(0, 4).map((things) => (
                             <View key={things} style={styles.amenitieObject}>
-                              <icons.ActionIcon />
+                              <View
+                                style={{
+                                  width: 8,
+                                  height: 8,
+                                  borderRadius: 99,
+                                  borderWidth: 1.5,
+                                  borderColor: generalColors.development,
+                                }}
+                              />
                               <Text
                                 adjustsFontSizeToFit
                                 numberOfLines={1}
@@ -374,27 +432,154 @@ export const SelectedDevelopments = ({
             ) : null}
           </View>
           <View style={styles.fourthSection}>
-            <Text style={styles.titleSections}>Amenidades</Text>
-            <View style={styles.amenitiesContainer}>
-              {developmentData.amenities.map((amenitie) => (
-                <View style={styles.amenitieBlock} key={amenitie}>
-                  <icons.ArrowDown />
-                  <Text
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    style={styles.amenitieText}
-                  >
-                    {amenitie}
-                  </Text>
-                </View>
-              ))}
-            </View>
+            <DevelopmentAmenities amenities={developmentData.amenities} />
           </View>
-          <View>
-            <Text style={styles.titleSections}>Ubicacion</Text>
+          <View style={styles.locationSection}>
+            <Text style={styles.sectionTitle}>Ubicación</Text>
+            <View style={styles.locationMapContainer}>
+              <PropertyLocationMap
+                latitude={mockDevelopmentCoordinates.latitude}
+                longitude={mockDevelopmentCoordinates.longitude}
+                markerColor={generalColors.development}
+              />
+            </View>
           </View>
         </ScrollView>
       </View>
     </SafeAreaView>
   );
 };
+
+function DevelopmentDescription({ description }: { description: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [availableHeight, setAvailableHeight] = useState(0);
+  const [textLayout, setTextLayout] = useState({ height: 0, lineHeight: 0 });
+  const overflows = availableHeight > 0 && textLayout.height > availableHeight;
+  const previewHeight = availableHeight - (overflows ? 28 : 0);
+  const lines =
+    textLayout.lineHeight > 0
+      ? Math.max(1, Math.floor(previewHeight / textLayout.lineHeight))
+      : 1;
+
+  return (
+    <View style={styles.descriptionContainer}>
+      <Text style={styles.sectionTitle}>Conoce el desarrollo</Text>
+      <View
+        style={styles.descriptionPreview}
+        onLayout={({ nativeEvent }) =>
+          setAvailableHeight(nativeEvent.layout.height)
+        }
+      >
+        <Text
+          style={[styles.descriptionText, styles.descriptionMeasurement]}
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          onTextLayout={({ nativeEvent }) => {
+            const firstLine = nativeEvent.lines[0];
+            const lastLine = nativeEvent.lines[nativeEvent.lines.length - 1];
+            setTextLayout({
+              height: lastLine ? lastLine.y + lastLine.height : 0,
+              lineHeight: firstLine?.height ?? 0,
+            });
+          }}
+        >
+          {description}
+        </Text>
+        <Text
+          style={styles.descriptionText}
+          numberOfLines={lines}
+          ellipsizeMode="tail"
+        >
+          {description}
+        </Text>
+        {overflows ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Leer todo sobre el desarrollo"
+            style={styles.descriptionAction}
+            onPress={() => setIsOpen(true)}
+          >
+            <Text style={styles.descriptionActionText}>Leer todo</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <AppModal
+        visible={isOpen}
+        onClose={() => setIsOpen(false)}
+        title="Conoce el desarrollo"
+        showCloseButton
+        scrollable
+        size="large"
+      >
+        <Text selectable style={styles.descriptionText}>
+          {description}
+        </Text>
+      </AppModal>
+    </View>
+  );
+}
+
+function DevelopmentAmenities({ amenities }: { amenities: string[] }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const { width: cardWidth } = styles.amenitieBlock;
+  const { gap, paddingHorizontal } = styles.amenitiesContainer;
+  const availableWidth = Math.max(0, containerWidth - paddingHorizontal * 2);
+  const visibleCount = Math.max(
+    0,
+    Math.floor((availableWidth + gap) / (cardWidth + gap)),
+  );
+  const visibleAmenities = isExpanded ? amenities : amenities.slice(0, visibleCount);
+  const hasMoreAmenities = containerWidth > 0 && amenities.length > visibleCount;
+
+  return (
+    <>
+      <View style={styles.amenitiesHeader}>
+        <Text style={styles.sectionTitle} adjustsFontSizeToFit numberOfLines={1}>
+          Amenidades
+        </Text>
+      </View>
+      <View
+        style={styles.amenitiesViewport}
+        onLayout={({ nativeEvent }) => setContainerWidth(nativeEvent.layout.width)}
+      >
+        <View style={[styles.amenitiesContainer, isExpanded && { flexWrap: "wrap" }]}>
+          {visibleAmenities.map((amenity, index) => (
+            <View style={styles.amenitieBlock} key={`${amenity}-${index}`}>
+              <icons.ArrowDown />
+              <Text numberOfLines={2} adjustsFontSizeToFit style={styles.amenitieText}>
+                {amenity}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      {hasMoreAmenities ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={isExpanded ? "Ver menos amenidades" : "Ver más amenidades"}
+          accessibilityState={{ expanded: isExpanded }}
+          onPress={() => setIsExpanded((expanded) => !expanded)}
+          style={[
+            styles.amenitiesAction,
+            {
+              justifyContent: "center",
+              alignItems: "center",
+              flexDirection: "row",
+              gap: 7,
+              width: "100%",
+            },
+          ]}
+        >
+          <View style={{ flex: 1, borderWidth: 0.5 }} />
+          <Text style={styles.descriptionActionText}>
+            {isExpanded ? "Ver menos" : "Ver más"}
+          </Text>
+          <View style={{ flex: 1, borderWidth: 0.5 }} />
+        </Pressable>
+      ) : null}
+    </>
+  );
+}

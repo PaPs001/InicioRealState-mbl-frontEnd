@@ -1,18 +1,18 @@
 import { Pressable, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 import type { DatePropertyCard } from "@/modules/users/properties/types/property";
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
+import type { AppointmentLeadOption } from "@/modules/users/leads/types/leads.model";
 import { getPropertyDisplayName } from "../../utils/dashboard-formatters";
 import { styles } from "../styles/appointmentCreateModal.style";
 
 type AppointmentLeadSelectorProps = {
-  appointmentLeadOptions: PropertyLead[];
+  appointmentLeadOptions: AppointmentLeadOption[];
   appointmentPropertyOptions: DatePropertyCard[];
   selectedLeadId?: string | null;
   isLeadsLoading: boolean;
   leadsError?: string | null;
   onReloadLeads?: () => void;
-  onSelectLead: (lead: PropertyLead) => void;
+  onSelectLead: (lead: AppointmentLeadOption) => void;
 };
 
 export function AppointmentLeadSelector({
@@ -47,7 +47,7 @@ export function AppointmentLeadSelector({
             const isSelected = selectedLeadId === lead.id;
             const propertyName = getPropertyDisplayName(
               appointmentPropertyOptions.find(
-                (property) => property.id === lead.propertyId,
+                (property) => property.id === lead.property?.id,
               ),
             );
 

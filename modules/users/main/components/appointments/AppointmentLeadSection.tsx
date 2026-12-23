@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Text, TextInput, TouchableOpacity, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 import { FilterChip } from "@/components/FilterChip";
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
+import type { AppointmentLeadOption } from "@/modules/users/leads/types/leads.model";
 import {
   LEAD_TRACKING_STATUSES,
   type LeadTrackingStatus,
@@ -15,7 +15,7 @@ type AppointmentLeadSectionProps = {
   selectionColor: string;
   isLeadsLoading: boolean;
   isCreatingAppointment: boolean;
-  selectedAppointmentLead?: PropertyLead;
+  selectedAppointmentLead?: AppointmentLeadOption;
   provisionalLead: {
     fullName: string;
     phone: string;

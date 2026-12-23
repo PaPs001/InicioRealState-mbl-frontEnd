@@ -17,8 +17,7 @@ import {
 } from "../constants/lead-tracking-layout";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
-import { getLeadPropertyLabel } from "../utils/leads-principal-utils";
+import type { LeadCard as LeadCardModel } from "@/modules/users/leads/types/leads.model";
 import { LeadCard } from "../components/leadsTracking/leadcard";
 import { LeadActionsModal } from "../components/leadsTracking/LeadActionsModal";
 import { useLeadTracking } from "../hooks/useLeadTracking";
@@ -43,7 +42,7 @@ export const LeadTrackingScreen = () => {
     !routes.userId || routes.userId === currentUser?.id;
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [actionLead, setActionLead] = useState<PropertyLead | null>(null);
+  const [actionLead, setActionLead] = useState<LeadCardModel | null>(null);
   const isSearching = Boolean(searchQuery.trim());
   const [operationFilter, setOperationFilter] = useState<"all" | "rent" | "sale">("all");
   const {
@@ -66,7 +65,7 @@ export const LeadTrackingScreen = () => {
     closeCreateLeadModal,
     updateCreateLeadField,
     submitCreateLead,
-  } = useCreateLead({ mode: routes.mode, onCreated: reload });
+  } = useCreateLead({ onCreated: reload });
   
   useEffect(() => {
     setSearchQuery("");
@@ -206,9 +205,6 @@ export const LeadTrackingScreen = () => {
                   <LeadCard
                     key={lead.id}
                     lead={lead}
-                    propertyName={
-                      getLeadPropertyLabel(lead)
-                    }
                     onOptions={() => setActionLead(lead)}
                     onOpen={() =>
                       router.push({

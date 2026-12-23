@@ -3,16 +3,14 @@ import { useFocusEffect } from "expo-router";
 import { useSessionDomain } from "@/contexts/auth/use-session-domain";
 import {
   getBackendLeadV2Followings,
-  setBackendLeadV2NextAction,
   type BackendLeadV2FollowingRecord,
 } from "@/lib/api";
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
-import { cacheLeadRecords } from "../services/lead-record-cache";
-import { getSelectedLeadInformation, mapBackendLeadToPropertyLead } from "@/lib/api/endpoints/leads";
+import type { SelectedLead } from "@/modules/users/leads/types/leads.model";
+import { getSelectedLeadInformation } from "@/lib/api/endpoints/leads";
 
 export function useLeadDetail(leadId: string) {
   const { authToken } = useSessionDomain();
-  const [lead, setLead] = useState<PropertyLead | null>(null);
+  const [lead, setLead] = useState<SelectedLead | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [followings, setFollowings] = useState<BackendLeadV2FollowingRecord[]>(
@@ -36,8 +34,9 @@ export function useLeadDetail(leadId: string) {
         authToken,
         leadId,
         controller.signal,
+        true,
       );
-      const record = mapBackendLeadToPropertyLead(response);
+      const record = response;
       if (!controller.signal.aborted) setLead(record);
     } catch {
       if (!controller.signal.aborted)
@@ -81,21 +80,6 @@ export function useLeadDetail(leadId: string) {
     }, [reloadLead, reloadFollowings]),
   );
 
-  const applyNextAction = useCallback(
-    async (id: string, nextAction: string, nextActionAt: string) => {
-      if (!authToken) throw new Error("Inicia sesión para actualizar el lead.");
-      const updated = await setBackendLeadV2NextAction(
-        id,
-        { nextAction, nextActionAt },
-        authToken,
-      );
-      cacheLeadRecords([updated], authToken);
-      setLead((current) => (current?.id === updated.id ? updated : current));
-      return updated;
-    },
-    [authToken],
-  );
-
   return {
     lead: authToken && lead?.id === leadId ? lead : null,
     isLoading,
@@ -105,6 +89,5 @@ export function useLeadDetail(leadId: string) {
     isLoadingFollowings,
     followingsError,
     reloadFollowings,
-    applyNextAction,
   };
 }

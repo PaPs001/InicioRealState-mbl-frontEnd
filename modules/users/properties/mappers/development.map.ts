@@ -11,6 +11,7 @@ import type {
   DevelopmentImage,
   DevelopmentModel,
   SelectedDevelopmentMapped,
+  SelectedDevelopmentModel,
 } from "../types/Development/development.model";
 import { formattedBed, formatText, parseCount } from "@/modules/users/properties/utils/property-catalog";
 
@@ -75,6 +76,7 @@ function mapImages(images?: imagesDTO[] | null): DevelopmentImage[] {
 }
 function mapBaseModel(model: modelInDevelopmentDTO): DevelopmentModel {
   const recs = formattedBed(model.recs);
+
   return {
     id: text(model?.modelId),
     name: text(model?.nameModel),
@@ -99,14 +101,33 @@ function mapBaseModel(model: modelInDevelopmentDTO): DevelopmentModel {
 
 export function mapSelectedModel(
   data: Partial<fullModelDTO>,
-  modelId: string,
-): DevelopmentModel {
-  const photos = mapImages(data.images);
-  const renders = mapImages(data.renders);
+): SelectedDevelopmentModel {
+  const recs = formattedBed(data.recs);
   return {
-    ...mapBaseModel({ ...data, modelId, priceModel: data.price }),
-    photos,
-    renders: renders.map((image) => ({ name: image.label, render: image.url })),
+    id: text(data._id),
+    developmentId: text(data.developmentId),
+    notionId: text(data.notionId),
+    developmentNotionId: text(data.developmentNotionId),
+    name: text(data.nameModel),
+    description: text(data.modelDescription),
+    price: number(data.price),
+    minPrice: number(data.minPrice),
+    type: text(data.type),
+    view: text(data.view),
+    status: text(data.status),
+    rec: recs.bedrooms,
+    flex: recs.flex,
+    roof: recs.roof,
+    bath: parseCount(data.baths),
+    parking: number(data.parkings),
+    area: text(data.surface),
+    has: texts(data.includes),
+    portraitImage: text(data.principalImage?.uri),
+    photos: mapImages(data.images),
+    renders: Array.isArray(data.renders) ? data.renders.flatMap((render) => {
+      const uri = text(render?.uri);
+      return uri.trim() ? [{ name: text(render?.name), render: uri, columnName: text(render?.columnName) }] : [];
+    }) : [],
   };
 }
 
@@ -119,8 +140,8 @@ export function mapSelectedDevelopment(
       ...mapDevelopmentContext(data),
       name: text(data.developmentName),
       location: formatText(data.address),
-      description: text(data.information),
-      image: "",
+      description: text(data.developmentDescription),
+      image: text(data.principalImage?.uri),
       developmentGallery: gallery,
       amenities: texts(data.amenities),
     },

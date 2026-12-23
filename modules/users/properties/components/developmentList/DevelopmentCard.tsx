@@ -30,16 +30,17 @@ export const DevelopmentCard = ({
           </View>
         ) : null}
         <Text style={styles.nameText}>{development.name}</Text>
-        <Text>{development.neighborhoodName}, {development.locationState}</Text>
+        <Text style={styles.locationText}>
+          {development.neighborhoodName}, {development.locationState}
+        </Text>
         <View>
           <Text style={styles.fromText}>Desde</Text>
-          <Text style={styles.priceFrom}>
-            {development.minPrice}
-          </Text>
+          <Text style={styles.priceFrom}>{development.minPrice}</Text>
         </View>
-        {development.maxPrice !== development.minPrice && !!development.maxPrice && (
-          <Text style={styles.toText}>Hasta {development.maxPrice}</Text>
-        )}
+        {development.maxPrice !== development.minPrice &&
+          !!development.maxPrice && (
+            <Text style={styles.toText}>Hasta {development.maxPrice}</Text>
+          )}
         <View style={styles.extraInformationContainer}>
           {development.view ? (
             <View style={styles.footerInformationContainer}>

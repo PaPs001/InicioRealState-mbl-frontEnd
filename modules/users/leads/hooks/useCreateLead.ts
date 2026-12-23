@@ -6,13 +6,14 @@ import {
   isLeadV2CreateFormValid,
   type LeadV2CreateForm,
 } from '../types'
+import { buildLeadCreatePayload, getLeadCreateOptionalError } from '../utils/lead-create'
+import { getLeadCreateProperty } from '../services/lead-create-property'
 
 type UseCreateLeadParams = {
-  mode: 'coordinator' | 'advisor'
   onCreated: () => unknown | Promise<unknown>
 }
 
-export function useCreateLead({ mode, onCreated }: UseCreateLeadParams) {
+export function useCreateLead({ onCreated }: UseCreateLeadParams) {
   const { authToken } = useSessionDomain()
   const [isCreateLeadModalOpen, setIsCreateLeadModalOpen] = useState(false)
   const [createLeadForm, setCreateLeadForm] = useState<LeadV2CreateForm>(emptyLeadV2CreateForm)
@@ -66,30 +67,29 @@ export function useCreateLead({ mode, onCreated }: UseCreateLeadParams) {
       return
     }
 
-    const payload: CreateBackendLeadV2Payload = confirmDuplicate && pendingPayload
-      ? { ...pendingPayload, confirmDuplicate: true }
-      : {
-        fullName: createLeadForm.fullName,
-        phone: createLeadForm.phone,
-        email: createLeadForm.email,
-        status: createLeadForm.status,
-        lastContactDate: createLeadForm.lastContactDate || undefined,
-        estimatedBudget: createLeadForm.estimatedBudget ? Number.parseInt(createLeadForm.estimatedBudget, 10) : undefined,
-        origin: createLeadForm.origin,
-        operation: createLeadForm.operation,
-        propertyOfInterestId: createLeadForm.propertyOfInterestId || undefined,
-        statusSource: mode,
-        nationality: createLeadForm.nationality
-      }
+    const optionalError = getLeadCreateOptionalError(createLeadForm)
+    if (optionalError) {
+      setCreateLeadError(optionalError)
+      return
+    }
+    let payload: CreateBackendLeadV2Payload | null = null
     creatingRef.current = true
     setIsCreatingLead(true)
     setCreateLeadError(null)
     try {
+      if (confirmDuplicate && pendingPayload) {
+        payload = { ...pendingPayload, confirmDuplicate: true }
+      } else {
+        const property = createLeadForm.propertyOfInterestId
+          ? await getLeadCreateProperty(createLeadForm.propertyOfInterestId, authToken)
+          : undefined
+        payload = buildLeadCreatePayload(createLeadForm, property)
+      }
       await createBackendLeadV2Record(payload, authToken)
     } catch (error) {
       const apiError = error as { status?: number; details?: { duplicateCheck?: DuplicateCheckResult } } | null
       const conflict = apiError?.details?.duplicateCheck
-      if (apiError?.status === 409 && conflict && Array.isArray(conflict.candidates) && conflict.window) {
+      if (payload && apiError?.status === 409 && conflict && Array.isArray(conflict.candidates) && conflict.window) {
         setDuplicateCheck(conflict)
         setPendingPayload(payload)
         return

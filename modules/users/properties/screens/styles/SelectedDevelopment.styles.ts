@@ -1,4 +1,4 @@
-import { textSize } from '@/theme/typography'
+import { platformLineHeight, textSize } from '@/theme/typography'
 import { generalColors } from "@/theme";
 import { StyleSheet } from "react-native";
 
@@ -25,10 +25,21 @@ export const styles = StyleSheet.create({
   developmentContainer: {
     gap: 10,
   },
+  locationSection: {
+    gap: 8,
+    marginBottom: 20,
+  },
+  locationMapContainer: {
+    width: "100%",
+    height: 300,
+    borderRadius: 17,
+    overflow: "hidden",
+  },
   headerContainer: {},
   ubicationContainer: {
     flexDirection: "row",
     alignItems: "center",
+    minWidth: 0,
     gap: 5,
   },
   firstSectionContainer: {
@@ -38,13 +49,40 @@ export const styles = StyleSheet.create({
     gap: 12,
     overflow: "hidden",
   },
+  firstSectionInformation: {
+    flex: 1,
+    minWidth: 0,
+    gap: 5,
+  },
   descriptionContainer: {
     flex: 1,
     minWidth: 0,
     gap: 5,
   },
+  descriptionPreview: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+  descriptionMeasurement: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    opacity: 0,
+  },
+  descriptionAction: {
+    height: 28,
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+  },
+  descriptionActionText: {
+    fontSize: textSize.body,
+    fontWeight: '600',
+    color: generalColors.development,
+    textDecorationLine: 'underline',
+  },
   imageContainer: {
     flex: 1,
+    minWidth: 0,
     height: "100%",
     borderRadius: 12,
     overflow: "hidden",
@@ -57,11 +95,11 @@ export const styles = StyleSheet.create({
     gap: 5,
   },
   galleryContainer: {
-    gap: 5,
+    gap: 10,
     flexDirection: "row",
   },
   galleryBlock: {
-    width: 100,
+    width: 115,
     gap: 6,
     alignItems: "center",
   },
@@ -116,10 +154,11 @@ export const styles = StyleSheet.create({
   headerModelBlock: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: 'wrap'
+    flexWrap: 'wrap',
+    gap: 10,
   },
   typeContainer:{
-    paddingVertical: 4,
+    paddingVertical: 2,
     paddingHorizontal: 7,
     borderRadius: 12,
     backgroundColor: "#FAE8E8",
@@ -158,14 +197,45 @@ export const styles = StyleSheet.create({
   fourthSection:{
     gap: 5, 
   },
+  amenitiesViewport: {
+    overflow: 'hidden',
+    width: '100%',
+  },
+  amenitiesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  amenitiesAction: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  amenitiesModalList: {
+    gap: 12,
+  },
+  amenitiesModalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 8,
+  },
+  amenitiesModalText: {
+    flex: 1,
+  },
   amenitiesContainer:{
+    flexShrink: 0,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
     gap: 5,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
 
   },
   amenitieBlock:{
+    flexShrink: 0,
     width: 90,
     height: 50,
     paddingVertical: 7,
@@ -182,50 +252,61 @@ export const styles = StyleSheet.create({
 
   //// textos
   titleDevelopment: {
-    fontSize: textSize.display,
+    fontSize: 32,
+    lineHeight: platformLineHeight(30),
     color: generalColors.black,
-    fontWeight: "900",
     flexShrink: 1,
   },
   titleSections: {
-    fontSize: textSize.subtitle,
+    fontSize: textSize.bodyLarge,
     color: generalColors.development,
   },
   ubicationText: {
+    flex: 1,
+    minWidth: 0,
     fontSize: textSize.bodySmall,
-    fontWeight: "600",
   },
   descriptionText: {
-    fontSize: textSize.label,
+    fontSize: textSize.bodySmall,
+    lineHeight: platformLineHeight(14),
     textAlign: "left",
+    fontWeight: "600"
+  },
+  sectionTitle: {
+    fontSize: textSize.bodyLarge + 2,
+    color: generalColors.development,
   },
   galleryText: {
-    fontSize: textSize.captionSmall,
+    fontSize: textSize.bodySmall,
+    lineHeight: platformLineHeight(18),
+    fontWeight: "700"
   },
   nameModelText: {
-    fontSize: textSize.label,
+    fontSize: textSize.bodySmall - 1,
+    fontWeight: 'bold',
   },
   priceModelText: {
-    fontSize: textSize.captionSmall,
+    fontSize: textSize.body - 4,
   },
   typeText:{
-    fontSize: textSize.tiny,
+    fontSize: textSize.label -2 ,
+    fontWeight: 'bold',
   },
   amenitieText:{
-    fontSize: textSize.micro,
+    fontSize: textSize.captionSmall,
     textAlign: 'center',
   },
   contentText:{
-    fontSize: textSize.captionSmall,
+    fontSize: textSize.caption - 2,
   },
   contentNumberText:{
-    fontSize: textSize.caption
+    fontSize: textSize.titleSmall - 5
   },
   addedText:{
-    fontSize: textSize.bodySmall,
+    fontSize: textSize.bodyLarge,
     color: generalColors.development,
   },
   amenitieObjectText:{
-    fontSize: textSize.captionSmall
+    fontSize: textSize.captionSmall + 1.3
   },
 });

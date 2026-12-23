@@ -57,3 +57,11 @@ export type SelectedDevelopmentMapped = {
   development: SelectedDevelopment;
   models: DevelopmentModel[];
 };
+
+export type SelectedDevelopmentModel = Omit<DevelopmentModel, "maxPrice" | "renders"> & {
+  developmentId: string;
+  notionId: string;
+  developmentNotionId: string;
+  description: string;
+  renders: { name: string; render: string; columnName: string }[];
+};

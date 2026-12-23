@@ -1,11 +1,10 @@
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { textSize } from "@/theme/typography";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
 
 type Props = {
   loading: boolean;
@@ -22,16 +21,7 @@ export function LeadListLoadingFooter({
 }: Props) {
   if (loading) {
     const message = hasLeads ? "Cargando más leads..." : "Cargando leads...";
-    return (
-      <View style={styles.loadingFooter} accessibilityState={{ busy: true }}>
-        <ActivityIndicator
-          size="large"
-          color="#0c6740"
-          accessibilityLabel={message}
-        />
-        <Text style={styles.loadingFooterText}>{message}</Text>
-      </View>
-    );
+    return <LoadingIndicator message={message} />;
   }
   if (error) {
     return (
@@ -53,10 +43,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-  },
-  loadingFooterText: {
-    color: "#717171",
-    fontSize: textSize.caption,
-    textAlign: "center",
   },
 });
