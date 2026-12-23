@@ -1,13 +1,10 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { icons, images, logos } from "@/assets";
-import { DateTimePickerEvent } from "@react-native-community/datetimepicker";
+import { useMemo, useState } from "react";
+import { icons, logos } from "@/assets";
 import {
-  Linking,
   Pressable,
   ScrollView,
   Text,
   View,
-  Image,
 } from "react-native";
 import { leadTrackingStatusCards } from "../constants/lead-tracking-layout";
 import { isLeadStatus } from "../constants/lead-tracking-statuses";
@@ -15,10 +12,11 @@ import { isLeadStatus } from "../constants/lead-tracking-statuses";
 import { useHideBottomNav } from "@/lib/navigation/bottom-nav-visibility";
 import { useSessionDomain } from "@/contexts/auth/use-session-domain";
 
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
+import type { SelectedLead } from "@/modules/users/leads/types/leads.model";
 import {
   formatLeadStatus,
   getLeadPropertyLabel,
+  getLeadBudgetLabel,
 } from "../utils/leads-principal-utils";
 import { styles } from "./styles/LeadsDetailsScreen";
 import { BackendLeadV2FollowingRecord } from "@/lib/api";
@@ -30,30 +28,19 @@ import {
 import { FollowingImagePreviewModal } from "@/modules/users/leads/components/FollowingImagePreviewModal";
 import { AppointmentCreateFlow } from "@/modules/users/main/components/AppointmentCreateFlow";
 import { CreateLeadFollowingModal } from "@/modules/users/leads/components/CreateLeadFollowingModal";
-import { NextActionModal } from "@/modules/users/leads/components/NextActionModal";
-import { colors } from "@/lib/theme";
-import { fontFamily } from "@/theme";
-import { router } from "expo-router";
 import {
   formatDateFollowing,
   formatTime,
 } from "@/modules/users/main/utils/dashboard-formatters";
 import {
-  formatDateInput,
-  normalizeDateInput,
   openPhoneCall,
   openWhatsApp,
 } from "@/modules/users/main/utils/dashboard-formatters";
 import { SafeAreaView } from "react-native-safe-area-context";
 type LeadDetailScreenProps = {
-  lead: PropertyLead;
+  lead: SelectedLead;
   mode?: "coordinator" | "advisor";
   canManageLead?: boolean;
-  onApplyNextAction?: (
-    leadId: string,
-    nextAction: string,
-    nextActionAt: string,
-  ) => Promise<unknown> | unknown;
   onBack: () => void;
   onViewFollowUps: () => void;
   followings?: BackendLeadV2FollowingRecord[];
@@ -66,7 +53,6 @@ export function LeadDetailScreen({
   lead,
   mode = "coordinator",
   canManageLead = mode === "advisor",
-  onApplyNextAction,
   onBack,
   onViewFollowUps,
   followings,
@@ -81,25 +67,6 @@ export function LeadDetailScreen({
   const [isAppointmentModalVisible, setIsAppointmentModalVisible] =
     useState(false);
   const [isFollowingModalVisible, setIsFollowingModalVisible] = useState(false);
-  const [isNextActionModalVisible, setIsNextActionModalVisible] =
-    useState(false);
-
-  const [nextActionInput, setNextActionInput] = useState(lead.nextAction || "");
-  const [nextActionAtInput, setNextActionAtInput] = useState(
-    formatDateInput(lead.nextActionAt || lead.nextFollowUpAt || ""),
-  );
-  const [nextActionError, setNextActionError] = useState<string | null>(null);
-  const [isSavingNextAction, setIsSavingNextAction] = useState(false);
-
-  const openNextActionModal = () => {
-    setNextActionInput(lead.nextAction || "");
-    setNextActionAtInput(
-      formatDateInput(lead.nextActionAt || lead.nextFollowUpAt || ""),
-    );
-    setNextActionError(null);
-    setIsNextActionModalVisible(true);
-  };
-
   const propertyName = getLeadPropertyLabel(lead);
   const statusCard = leadTrackingStatusCards.find((card) =>
     isLeadStatus(lead.status, card.title),
@@ -110,41 +77,6 @@ export function LeadDetailScreen({
     statusCard?.iconColor ??
     statusCard?.countColor ??
     "#b12d2d";
-  const nextAction =
-    lead.nextAction || lead.notes || "Definir siguiente accion";
-  const advisorName = lead.assignedAgentName || "Sin asesor";
-  const canManageNextAction = false;
-  const applyNextAction = async () => {
-    const normalizedAction = nextActionInput.trim();
-    const normalizedDate = normalizeDateInput(nextActionAtInput);
-
-    if (!normalizedAction) {
-      setNextActionError("Escribe la accion a realizar.");
-      return;
-    }
-
-    if (!normalizedDate) {
-      setNextActionError("Escribe una fecha valida.");
-      return;
-    }
-
-    if (!onApplyNextAction) return;
-
-    setIsSavingNextAction(true);
-    setNextActionError(null);
-    try {
-      await onApplyNextAction(lead.id, normalizedAction, normalizedDate);
-      setIsNextActionModalVisible(false);
-    } catch (error) {
-      console.warn("No se pudo actualizar la proxima accion del lead:", error);
-      setNextActionError(
-        "No se pudo guardar la proxima accion. Intenta de nuevo.",
-      );
-    } finally {
-      setIsSavingNextAction(false);
-    }
-  };
-
   const latestFollowings = useMemo(() => {
     return [...(followings || [])]
       .sort((current, next) => {
@@ -171,7 +103,7 @@ export function LeadDetailScreen({
         </View>
         <View style={styles.headerContainer}>
           <Text style={styles.title}>Detalle del lead</Text>
-          <Text style={styles.subtitle}>Seguimiento de andrea Ortiz</Text>
+          <Text style={styles.subtitle}>Seguimiento de {lead.name}</Text>
         </View>
         <View style={styles.rowBlock}>
           <View style={styles.informationContainer}>
@@ -182,13 +114,6 @@ export function LeadDetailScreen({
                   { backgroundColor: statusBackground },
                 ]}
               >
-                {lead.imageUri && (
-                  <Image
-                    source={{ uri: lead.imageUri }}
-                    resizeMode="cover"
-                    style={styles.imageLead}
-                  />
-                )}
               </View>
               <View style={styles.dataLeadContainer}>
                 <Text
@@ -221,7 +146,7 @@ export function LeadDetailScreen({
                 <View style={styles.typeLeadContainer}>
                   <View style={styles.typeLead}>
                     <Text style={styles.sourceText}>
-                      {formatLeadSource(lead.source)}{" "}
+                      {formatLeadSource(lead.origin)}{" "}
                     </Text>
                   </View>
                 </View>
@@ -229,7 +154,7 @@ export function LeadDetailScreen({
             </View>
             <View style={styles.tableInformation}>
               {" "}
-              ## aqui comienza el bloque de informacion del usuario
+
               <View
                 style={[styles.lineInformation, styles.lineInformationNoBor]}
               >
@@ -243,10 +168,10 @@ export function LeadDetailScreen({
                   )}
                 </View>
                 <View style={styles.lineInformationInterior}>
-                  <Text style={styles.informationText}>Presupuesto:</Text>
+                  <Text style={styles.informationText}>Presupuesto: {getLeadBudgetLabel(lead)}</Text>
                 </View>
                 <View style={styles.lineInformationInteriorLast}>
-                  <Text style={styles.informationText}>Forma de pago</Text>
+                  <Text style={styles.informationText}>Forma de pago: {lead.typePayment || "Sin registrar"}</Text>
                 </View>
               </View>
               <View
@@ -280,47 +205,20 @@ export function LeadDetailScreen({
                       styles.informationTextRight,
                     ]}
                   >
-                    Zona Preferida
+                    Zona preferida: {lead.interestZone || "Sin registrar"}
                   </Text>
                 </View>
               </View>
             </View>
           </View>
           <View style={styles.informationContainer}>
-            <View>
-              {" "}
-              #titulo del bloque
-              <Text>Proxima accion</Text>
-            </View>
-            <View style={styles.nextActionButton}>
-              {!nextAction ? (
-                <>
-                  <View style={styles.iconCircle} />
-                  <View style={styles.actionTextContainer}>
-                    <View>
-                      <Text
-                        style={styles.actionTitle}
-                        numberOfLines={1}
-                        ellipsizeMode="tail"
-                      >
-                        {nextAction}
-                      </Text>
-                      <Text style={styles.actionDateText}>
-                        {formatDateFollowing(lead.nextActionAt)}
-                      </Text>
-                      <Text style={styles.actionAdvisorText}>
-                        Asesor: {lead.assignedAgentName}
-                      </Text>
-                    </View>
-                  </View>
-                </>
-              ) : (
-                <View style={styles.noActionContainer}>
-                  <Text>No hay accion definida todavia</Text>
-                </View>
-              )}
-              {/*<icons.ArrowLeft/>*/}
-            </View>
+            <Text style={styles.informationText}>Asesor: {lead.agent || "Sin asesor"}</Text>
+            <Text style={styles.informationText}>Primer contacto: {lead.firstContact ? formatLeadDataDate(lead.firstContact) : "Sin registrar"}</Text>
+            <Text style={styles.informationText}>Ultimo contacto: {lead.lastContactDate ? formatLeadDataDate(lead.lastContactDate) : "Sin registrar"}</Text>
+            <Text style={styles.informationText}>Nacionalidad: {lead.nationality || "Sin registrar"}</Text>
+            <Text style={styles.informationText}>Edad: {lead.age ?? "Sin registrar"}</Text>
+            <Text style={styles.informationText}>Nacimiento: {lead.birthDate ? formatLeadDataDate(lead.birthDate) : "Sin registrar"}</Text>
+            <Text style={styles.informationText}>Fecha de inicio: {lead.startDate ? formatLeadDataDate(lead.startDate) : "Sin registrar"}</Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -350,21 +248,10 @@ export function LeadDetailScreen({
                 <Text style={styles.optionText}>Agendar Cita </Text>
               </Pressable>
 
-              <Pressable
-                style={[styles.optionButton, { opacity: 0.45 }]}
-                onPress={openNextActionModal}
-                disabled={!canManageNextAction}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: true }}
-              >
-                <icons.ActionIcon />
-                <Text style={styles.optionText}>Cambiar acción </Text>
-              </Pressable>
+
             </ScrollView>
           </View>
-          ##esto se enviara componente externo se mantendra una funcionalidad
-          relativa para obtener los datos rapidamente
-          {/*<View style={[styles.informationContainer]}>
+{/*<View style={[styles.informationContainer]}>
             <View style={[styles.headerIAInformation]}>
               <icons.BackButton/>
               <Text>Acompañamiento de IA </Text> ##aun no mantiene funcionalidad, estos es solo para tenerlo a futuro
@@ -375,7 +262,7 @@ export function LeadDetailScreen({
                   <icons.BackButton/>
                   <Text style={styles.invalidInformationText}>
                     Aun no tienes recomendaciones disponibles
-                  </Text>  
+                  </Text>
                 </View>
               ): (
                 recommendations.map((recommendation, Index) => {
@@ -515,17 +402,7 @@ export function LeadDetailScreen({
         />
       ) : null}
 
-      <NextActionModal
-        visible={isNextActionModalVisible}
-        action={nextActionInput}
-        actionAt={nextActionAtInput}
-        error={nextActionError}
-        isSaving={isSavingNextAction}
-        onActionChange={setNextActionInput}
-        onActionAtChange={setNextActionAtInput}
-        onClose={() => setIsNextActionModalVisible(false)}
-        onSubmit={applyNextAction}
-      />
+
     </SafeAreaView>
   );
 }
@@ -538,4 +415,8 @@ function formatLeadSource(source?: string) {
   return source.trim().toLowerCase() === "appointment"
     ? "Creado por cita "
     : source;
+}
+
+function formatLeadDataDate(value: string) {
+  return formatDateFollowing(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value);
 }

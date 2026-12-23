@@ -43,20 +43,16 @@ export type modelInDevelopmentDTO = {
   principalImage?: imagesDTO;
 };
 
-export type fullDevelopmentDTO = {
-  locationState: string;
-  neighborhoodName: string;
-  sellStatus: string;
-  rangeRooms: string;
-  developmentName: string;
-  address: string;
-  information: string;
+export type fullDevelopmentDTO = shortDevelopmentDTO & {
+  developerName: string;
+  developmentDescription: string;
   images: imagesDTO[];
   models: modelInDevelopmentDTO[];
   amenities: string[];
 };
 
 export type fullModelDTO = {
+  _id: string;
   developmentId?: string;
   notionId?: string;
   developmentNotionId?: string;
@@ -66,6 +62,7 @@ export type fullModelDTO = {
   type: string;
   view: string;
   status: string;
+  modelDescription?: string;
   recs: string;
   baths: string;
   parkings: number | null;
@@ -73,7 +70,7 @@ export type fullModelDTO = {
   includes: string[];
   principalImage: imagesDTO;
   images: imagesDTO[];
-  renders: imagesDTO[];
+  renders: (imagesDTO & { columnName?: string })[];
 };
 
 export async function getDevelopments(
@@ -104,7 +101,19 @@ export function getSelectedDevelopment(
   token: string,
   signal?: AbortSignal,
 ): Promise<fullDevelopmentDTO> {
-  return coreApi<fullDevelopmentDTO>(`/developments/development/${encodeURIComponent(developmentId)}`, {
+  return coreApi<fullDevelopmentDTO>(`/developments/${encodeURIComponent(developmentId)}`, {
+    method: "GET",
+    token,
+    signal,
+  });
+}
+
+export function getSelectedModel(
+  modelId: string,
+  token: string,
+  signal?: AbortSignal,
+): Promise<fullModelDTO | null> {
+  return coreApi<fullModelDTO | null>(`/developments/model/${encodeURIComponent(modelId)}`, {
     method: "GET",
     token,
     signal,

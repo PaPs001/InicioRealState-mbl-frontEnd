@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
+import type { AppointmentLeadOption } from "@/modules/users/leads/types/leads.model";
 import { getAllLeadRecords } from '@/modules/users/leads/services/lead-records'
 import { isClosedLeadStatus } from '@/modules/users/leads/constants/lead-tracking-statuses'
 
 export function useAppointmentLeads({ authToken, enabled }: { authToken: string | null; enabled: boolean }) {
-  const [leads, setLeads] = useState<PropertyLead[]>([])
+  const [leads, setLeads] = useState<AppointmentLeadOption[]>([])
   const [isLeadsLoading, setIsLeadsLoading] = useState(false)
   const [leadsError, setLeadsError] = useState<string | null>(null)
   const request = useRef<AbortController | null>(null)

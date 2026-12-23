@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { router, useLocalSearchParams } from "expo-router";
 
 import { useSelectedDevelopment } from "@/modules/users/properties/hooks/useSelectedDevelopment";
@@ -17,12 +18,13 @@ export default function DevelopmentDetailRoute() {
       <View
         style={{
           flex: 1,
+          backgroundColor: "#ffffff",
           alignItems: "center",
           justifyContent: "center",
           gap: 16,
         }}
       >
-        {isLoading ? <ActivityIndicator /> : (
+        {isLoading ? <LoadingIndicator message="Cargando desarrollo..." /> : (
           <Text>{error ?? "No se encontró el desarrollo"}</Text>
         )}
         <Pressable onPress={() => router.back()}>

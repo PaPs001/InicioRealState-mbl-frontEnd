@@ -13,6 +13,32 @@ export const styles = StyleSheet.create({
   formSections: {
     gap: 8,
   },
+  optionalToggle: {
+    ...appointmentStyles.appointmentPickerButton,
+    marginTop: 12,
+    gap: 12,
+  },
+  optionalTitle: {
+    ...appointmentStyles.appointmentPickerTitle,
+    fontWeight: '700',
+  },
+  optionalHint: {
+    ...appointmentStyles.appointmentPickerMeta,
+    marginTop: 3,
+  },
+  optionalFields: {
+    gap: 12,
+    paddingVertical: 8,
+  },
+  clearOptionalButton: {
+    alignSelf: 'flex-start',
+    paddingVertical: 8,
+  },
+  clearOptionalText: {
+    color: '#3d5a40',
+    fontSize: textSize.bodySmall,
+    fontWeight: '600',
+  },
   operationRow: {
     ...appointmentStyles.appointmentModeRow,
   },

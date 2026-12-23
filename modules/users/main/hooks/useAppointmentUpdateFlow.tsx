@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { getSelectedLeadInformation } from "@/lib/api/endpoints/leads";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
 import {
   createBackendLeadV2Record,
   getBackendLeadV2Followings,
 } from "@/lib/api/endpoints/leads";
 import { findLeadDuplicates } from "../utils/lead-duplicates";
+import { getLeadCreateProperty } from "@/modules/users/leads/services/lead-create-property";
+import { emptyLeadV2CreateForm } from "@/modules/users/leads/types";
 
 import type {
   AppointmentType,
@@ -21,7 +24,7 @@ import { useAppointmentLeads } from "./useAppointmentLeads";
 import { getAllLeadRecords } from "@/modules/users/leads/services/lead-records";
 import { useAppointmentProperties } from "./useAppointmentProperties";
 import type { DatePropertyCard } from "@/modules/users/properties/types/property";
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
+import type { AppointmentLeadOption } from "@/modules/users/leads/types/leads.model";
 import {
   canSelectCalendarManually,
   getAppointmentTypeConfig,
@@ -55,7 +58,7 @@ export function useAppointmentUpdateFlow({
   const [form, setForm] = useState<UpdateGoogleCalendarDatePayload>({});
   const [leadMode, setLeadMode] = useState<"existing" | "provisional">("existing");
   const [newLead, setNewLead] = useState({ fullName: "", phone: "", email: "" });
-  const [createdLead, setCreatedLead] = useState<PropertyLead | null>(null);
+  const [createdLead, setCreatedLead] = useState<AppointmentLeadOption | null>(null);
   const [duplicateCandidates, setDuplicateCandidates] = useState<DuplicateLeadCandidate[]>([]);
   const enabledCalendars = useMemo(
     () => selectedCalendars.filter((calendar) => calendar.enabled !== false),
@@ -63,6 +66,11 @@ export function useAppointmentUpdateFlow({
   );
 
   const { authToken, currentUser } = useSessionDomain();
+  const leadSelectionVersion = useRef(0);
+  useEffect(() => {
+    leadSelectionVersion.current += 1;
+    return () => { leadSelectionVersion.current += 1; };
+  }, [visible, authToken]);
   
   const{
     appointmentLeadOptions,
@@ -193,23 +201,24 @@ export function useAppointmentUpdateFlow({
   );
 
   const selectLead = useCallback(
-    (lead: PropertyLead) => {
-      setForm((current) => ({
-        ...current,
-        leadId: lead.id,
-        propertyId: lead.propertyId || current.propertyId,
-        advisorId:
-          lead.advisorId ||
-          lead.agentId ||
-          currentUser?.id ||
-          current.advisorId ||
-          null,
-      }));
-      setSelectionScreen(null);
+    async (lead: AppointmentLeadOption) => {
+      if (!authToken) return;
+      const version = ++leadSelectionVersion.current;
+      try {
+        const selected = await getSelectedLeadInformation(authToken, lead.id);
+        if (version !== leadSelectionVersion.current) return;
+        setForm((current) => ({
+          ...current, leadId: selected.id,
+          propertyId: selected.property?.id || current.propertyId,
+          advisorId: selected.agentId || currentUser?.id || current.advisorId || null,
+        }));
+        setSelectionScreen(null);
+      } catch {
+        if (version === leadSelectionVersion.current) Alert.alert("No se pudo seleccionar el lead", "Intenta nuevamente.");
+      }
     },
-    [currentUser?.id],
+    [authToken, currentUser?.id],
   );
-
   const selectProperty = useCallback((property: DatePropertyCard) => {
     const propertyId = getPropertyId(property);
     if (!propertyId) return;
@@ -336,12 +345,18 @@ export function useAppointmentUpdateFlow({
             return;
           }
         }
+        const operation = form.appointmentType?.trim();
+        if (!operation) throw new Error("Selecciona el tipo de cita antes de crear el lead.");
         const lead = await createBackendLeadV2Record({
           fullName: newLead.fullName.trim(),
           phone: newLead.phone.trim() || undefined,
           email: newLead.email.trim() || undefined,
-          propertyOfInterestId: form.propertyId || undefined,
-          operation: form.appointmentType,
+          property: form.propertyId
+            ? await getLeadCreateProperty(form.propertyId, authToken)
+            : undefined,
+          status: emptyLeadV2CreateForm.status,
+          origin: "app",
+          operation,
         }, authToken);
         if (!lead.id) throw new Error("El servidor no devolvió el identificador del lead.");
         payload.leadId = lead.id;

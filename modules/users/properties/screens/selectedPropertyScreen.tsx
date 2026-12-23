@@ -30,12 +30,12 @@ import {
   PropertyImageDownloadStatus,
   DownloadAllImagesModal,
 } from "@/modules/downloads";
-import { generalColors, textColor } from "@/theme";
+import { generalColors } from "@/theme";
 import { AppModal } from "@/components/AppModal";
 import { usePropertyCatalogImage } from "../hooks/useFileProperties";
 import { LoadingOverlay } from "@/components/LoadingOverlay";
 import { ModalListTemplates } from "@/modules/templates/components/modalListTemplates";
-import { Ruler, Scaling } from "lucide-react-native";
+import { PropertiesObjects } from "../components/selectedProperties/propertiesObjects";
 
 export const PropertiesList = () => {
   const params = useLocalSearchParams<{
@@ -201,16 +201,6 @@ export const PropertiesList = () => {
     longitude >= -180 &&
     longitude <= 180;
 
-  const measurements = (property.propertyDimension ?? "")
-    .split(/\s*[x×]\s*/i)
-    .map((measurement) => measurement.trim().replace(/\s*m\s*$/i, ""))
-    .filter(Boolean)
-    .slice(0, 4);
-  const dimensionRows = [
-    measurements.slice(0, 2).join(" / "),
-    measurements.slice(2, 4).join(" / "),
-  ].filter(Boolean);
-
   return (
     <View style={styles.safeArea}>
       <ScrollView
@@ -286,132 +276,18 @@ export const PropertiesList = () => {
             ) : null}
           </View>
 
-          {/** Aqui comienza el espacio de los objetos de la propiedad */}
-          <View style={styles.shadowsContainer}>
-            <View
-              style={[
-                styles.propertyFeaturesContainer,
-                !property.isAland && (property.flex || property.balcony)
-                  ? {
-                      flexWrap: "wrap",
-                    }
-                  : null,
-                property.isAland && styles.landFeaturesContainer,
-              ]}
-            >
-              {property.isAland ? (
-                <>
-                  {property.propertyArea ? (
-                    <View style={styles.landMetricContainer}>
-                      <View style={styles.landMetricHead}>
-                        <Scaling size={28} color={textColor.accentGolden} />
-                        <Text
-                          adjustsFontSizeToFit
-                          numberOfLines={1}
-                          style={styles.landAreaValue}
-                        >
-                          {property.propertyArea}
-                        </Text>
-                      </View>
-                      <Text
-                        adjustsFontSizeToFit
-                        numberOfLines={1}
-                        style={styles.landMetricLabel}
-                      >
-                        Superficie del terreno
-                      </Text>
-                    </View>
-                  ) : null}
-                  {property.propertyArea && dimensionRows.length > 0 ? (
-                    <View style={styles.landMetricDivider} />
-                  ) : null}
-                  {dimensionRows.length > 0 ? (
-                    <View style={styles.landMetricContainer}>
-                      <View style={styles.landMetricHead}>
-                        <Ruler size={28} color={textColor.accentGolden} />
-                        <View style={styles.metricDimensions}>
-                          {dimensionRows.map((row, index) => (
-                            <Text
-                              key={index}
-                              adjustsFontSizeToFit
-                              numberOfLines={1}
-                              style={styles.landDimensionValue}
-                            >
-                              {row} m
-                            </Text>
-                          ))}
-                        </View>
-                      </View>
-                      <Text
-                        adjustsFontSizeToFit
-                        numberOfLines={1}
-                        style={styles.landMetricLabel}
-                      >
-                        Medidas de los {measurements.length} lados
-                      </Text>
-                    </View>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  {property.bedrooms ? (
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 8,
-                        flexShrink: 0,
-                      }}
-                    >
-                      <PropertyMetric
-                        icon={<icons.Bed width={25} height={25} />}
-                        value={property.bedrooms}
-                        label="Recámaras"
-                      />
+          <PropertiesObjects
+            isALand={property.isAland}
+            rooms={property.bedrooms}
+            baths={property.bathrooms}
+            parkings={property.parkings}
+            flex={property.flex}
+            balcony={property.balcony}
+            area={property.propertyArea}
+            dimensions={property.propertyDimension}
+          />
 
-                      {property.flex ? (
-                        <PropertyMetric
-                          icon={<icons.Bed width={25} height={25} />}
-                          value={property.flex}
-                          label="Flex"
-                        />
-                      ) : null}
-                      {property.balcony ? (
-                        <PropertyMetric
-                          icon={
-                            <icons.Balcony
-                              width={25}
-                              height={25}
-                              strokeWidth={2}
-                            />
-                          }
-                          value={property.balcony}
-                          label="Balcón"
-                        />
-                      ) : null}
-                    </View>
-                  ) : null}
-                  {property?.bathrooms ? (
-                    <PropertyMetric
-                      icon={<icons.Bathroom width={25} height={25} />}
-                      value={property.bathrooms}
-                      label="Baños"
-                    />
-                  ) : null}
-                  {property.parkings ? (
-                    <>
-                      <PropertyMetric
-                        icon={<icons.Car width={25} height={25} />}
-                        value={property.parkings}
-                        label="Parkings"
-                      />
-                    </>
-                  ) : null}
-                </>
-              )}
-            </View>
-          </View>
-
+          {/** aqui se agrega */}
           <View style={styles.developmentSummaryContainer}>
             <View style={[styles.developmentCardShadow]}>
               <View style={styles.developmentCard}>
@@ -737,30 +613,4 @@ function Line() {
   );
 }
 
-function PropertyMetric({
-  icon,
-  value,
-  label,
-}: {
-  icon: ReactNode;
-  value: string | number | undefined | null;
-  label: string;
-}) {
-  return (
-    <View style={styles.propertyMetricContainer}>
-      <View style={styles.propertyMetricHead}>
-        {icon}
-        <Text
-          adjustsFontSizeToFit
-          numberOfLines={1}
-          style={styles.metricNumber}
-        >
-          {value}
-        </Text>
-      </View>
-      <Text adjustsFontSizeToFit numberOfLines={1} style={styles.metricText}>
-        {label}
-      </Text>
-    </View>
-  );
-}
+export { PropertyMetric } from "../components/selectedProperties/propertiesObjects";

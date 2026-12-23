@@ -1,4 +1,4 @@
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
+import type { LeadCard as LeadCardModel } from "@/modules/users/leads/types/leads.model";
 import type { LeadPage, LeadPageFilters, LeadOriginCount } from "@/lib/api/endpoints/leads";
 import type { MetricData } from "../types/leads.model";
 import { leadTrackingCache, type LeadTrackingCache } from "./lead-tracking-cache";
@@ -10,7 +10,7 @@ type Query = Omit<LeadPageFilters, "cursor" | "isRecharge"> & {
 };
 type Snapshot = {
   originCounts: LeadOriginCount[] | null;
-  leads: PropertyLead[];
+  leads: LeadCardModel[];
   nextCursor: string | null;
   haveOtherPage: boolean;
   limit: number;
@@ -36,7 +36,7 @@ type Services = {
   ) => Promise<MetricData>;
 };
 const emptyList = {
-  leads: [] as PropertyLead[],
+  leads: [] as LeadCardModel[],
   nextCursor: null,
   haveOtherPage: false,
   limit: 0,
@@ -195,7 +195,7 @@ export class LeadTrackingStore {
     }
   };
 
-  private mergeLeads(current: PropertyLead[], incoming: PropertyLead[]) {
+  private mergeLeads(current: LeadCardModel[], incoming: LeadCardModel[]) {
     const records = new Map(current.map((lead) => [lead.id, lead]));
     incoming.forEach((lead) => records.set(lead.id, lead));
     return [...records.values()];

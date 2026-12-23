@@ -1,4 +1,4 @@
-import { textSize } from '@/theme/typography'
+import { textSize } from "@/theme/typography";
 import { StyleSheet } from "react-native";
 import { generalColors, textColor } from "@/theme";
 
@@ -9,64 +9,64 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: generalColors.borderSoft,
     backgroundColor: "#fff",
-    flexDirection: 'row',
-    overflow: 'hidden',
+    flexDirection: "row",
+    overflow: "hidden",
     gap: 4,
   },
-  imageContainer:{
+  imageContainer: {
     flex: 1,
   },
-  imageCard:{
+  imageCard: {
     ...StyleSheet.absoluteFill,
     borderTopRightRadius: 12,
     borderBottomRightRadius: 12,
   },
-  informationContainer:{
+  informationContainer: {
     flex: 1,
     paddingVertical: 5,
     paddingHorizontal: 7,
     gap: 5,
   },
-  zoneContainer:{
-    flexDirection: 'row',
+  zoneContainer: {
+    flexDirection: "row",
     gap: 3,
-    alignItems: 'center',
-
+    alignItems: "center",
   },
   zoneText: {
     fontSize: textSize.label,
-    color: generalColors.development,
-    fontStyle: 'normal',
-    fontWeight: '900',
+    fontStyle: "normal",
+    fontWeight: "700",
   },
-  nameText:{
+  nameText: {
+    color: generalColors.development,
     fontSize: textSize.titleSmall,
-    fontWeight: '900'
+    fontWeight: "700",
   },
   locationText: {
     fontSize: textSize.caption,
-    color: textColor.softText
+    color: textColor.softText,
   },
-  fromText:{
+  fromText: {
     fontSize: textSize.caption,
-    color: textColor.softText
+    color: textColor.softText,
   },
   priceFrom: {
     fontSize: textSize.subtitle,
-    color: generalColors.development
+    color: generalColors.development,
+    fontWeight: "bold"
   },
-  toText:{
+  toText: {
     fontSize: textSize.captionSmall,
-    color: textColor.softText
+    color: textColor.softText,
   },
-  extraInformationContainer:{
-    flexDirection: 'row',
-    alignItems: 'center',
+  extraInformationContainer: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
-    marginTop: 7
+    marginTop: 7,
   },
-  footerInformationContainer:{
-    flexDirection: 'row',
+  footerInformationContainer: {
+    flexDirection: "row",
     borderRadius: 12,
     borderWidth: 1,
     borderColor: generalColors.borderSoft,
@@ -74,10 +74,10 @@ export const styles = StyleSheet.create({
     gap: 5,
     paddingVertical: 5,
     paddingHorizontal: 7,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
-  extraInformationText:{
-    fontSize: textSize.micro
+  extraInformationText: {
+    fontSize: textSize.micro,
   },
 });

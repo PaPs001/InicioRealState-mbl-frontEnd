@@ -1,442 +1,180 @@
-import { useMemo, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import DateTimePicker from "@react-native-community/datetimepicker";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { AppModal } from "@/components/AppModal";
 import { useSessionDomain } from "@/contexts/auth/use-session-domain";
-import {
-  deleteLeads,
-  setBackendLeadV2Status,
-  updateBackendLeadV2Record,
-  type UpdateBackendLeadV2Payload,
-} from "@/lib/api";
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
-import {
-  LeadFormField,
-  LeadLastContactDateField,
-  LeadOptionField,
-} from "../LeadPrincipalScreen/LeadCreateModal";
-import { LEAD_ORIGINS } from "../../constants/lead-origins";
-
+import { deleteLeads, setBackendLeadV2Status, updateBackendLeadV2Record, type UpdateBackendLeadV2Payload } from "@/lib/api";
+import { getSelectedLeadInformation } from "@/lib/api/endpoints/leads";
+import type { SelectedLead, LeadCard } from "../../types/leads.model";
+import { LeadFormModal, LeadFormField, LeadOptionField } from "../LeadFormModal";
 import { LEAD_TRACKING_STATUSES, isLeadTrackingStatus, isLeadStatus } from "../../constants/lead-tracking-statuses";
+import { getLeadCreateOptionalError } from "../../utils/lead-create";
+import { getLeadCreateProperty } from "../../services/lead-create-property";
 
-const statuses = LEAD_TRACKING_STATUSES;
+type Props = { lead: LeadCard; onClose: () => void; onChanged: () => Promise<void> };
 
-function getForm(lead: PropertyLead) {
+export function LeadActionsModal(props: Props) {
+  const { authToken } = useSessionDomain();
+  const [record, setRecord] = useState<{ lead: SelectedLead; token: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setRecord(null);
+    setError(null);
+    if (!authToken) { setError("Tu sesión no está disponible."); return; }
+    void getSelectedLeadInformation(authToken, props.lead.id, controller.signal, true).then(
+      (lead) => { if (!controller.signal.aborted) setRecord({ lead, token: authToken }); },
+      () => { if (!controller.signal.aborted) setError("No se pudo cargar la información del lead."); },
+    );
+    return () => controller.abort();
+  }, [authToken, props.lead.id, attempt]);
+  if (record?.lead.id === props.lead.id && record.token === authToken) {
+    return <LoadedLeadActionsModal {...props} lead={record.lead} />;
+  }
+  return (
+    <AppModal visible onClose={props.onClose} title="Opciones del lead" subtitle={props.lead.name} showCloseButton>
+      {error ? <View style={styles.actions}>
+        <Text style={styles.error} accessibilityRole="alert">{error}</Text>
+        <Pressable style={styles.button} onPress={() => setAttempt((value) => value + 1)}>
+          <Text style={styles.buttonText}>Reintentar</Text>
+        </Pressable>
+      </View> : <ActivityIndicator accessibilityLabel="Cargando información del lead" />}
+    </AppModal>
+  );
+}
+
+function getForm(lead: SelectedLead) {
   return {
-    fullName: lead.name,
-    phone: lead.phone,
-    email: lead.email || "",
-    origin: lead.source,
-    operation:
-      lead.operation || (lead.searchIntent === "rent" ? "renta" : "venta"),
-    estimatedBudget:
-      lead.estimatedBudget == null
-        ? lead.notes?.match(/(?:^|\n)Presupuesto:\s*([^\n]+)/)?.[1] || ""
-        : String(lead.estimatedBudget),
-    lastContactDate: lead.lastContactDate || "",
-    status:
-      statuses.find((status) => isLeadStatus(lead.status, status)) ||
-      lead.status,
-    statusReason: lead.statusReason || "",
-    statusUntil: lead.statusUntil || "",
-    nextAction: lead.nextAction || "",
-    nextActionAt: lead.nextActionAt || "",
-    nextFollowUpAt: lead.nextFollowUpAt || "",
+    fullName: lead.name, phone: lead.phone, email: lead.email, origin: lead.origin, agent: lead.agent,
+    operation: lead.operation || lead.rawOperation,
+    propertyOfInterestId: lead.property?.id || "",
+    status: LEAD_TRACKING_STATUSES.find((value) => isLeadStatus(lead.status, value)) || lead.status,
+    minimumBudget: lead.minimumBudget, maxinumBudget: lead.maxinumBudget,
+    lastContactDate: lead.lastContactDate || "", firstContact: lead.firstContact || "",
+    birthDate: lead.birthDate || "", startDate: lead.startDate || "",
+    prototipe: lead.prototype, interestDevelopment: lead.interestDevelopment,
+    nationality: lead.nationality, interestZone: lead.interestZone,
+    age: lead.age == null ? "" : String(lead.age), budget: lead.budget, typePayment: lead.typePayment,
   };
 }
 
-export function LeadActionsModal({
-  lead,
-  onClose,
-  onChanged,
-}: {
-  lead: PropertyLead;
-  onClose: () => void;
-  onChanged: () => Promise<void>;
-}) {
+function LoadedLeadActionsModal({ lead, onClose, onChanged }: Omit<Props, "lead"> & { lead: SelectedLead }) {
   const { authToken } = useSessionDomain();
   const initial = useMemo(() => getForm(lead), [lead]);
   const [form, setForm] = useState(initial);
-  const [mode, setMode] = useState<
-    "menu" | "delete" | "edit" | "status"
-  >("menu");
+  const [mode, setMode] = useState<"menu" | "delete" | "edit" | "status">("menu");
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const [error, setError] = useState<string | null>(null);
-
-  const update = (key: keyof typeof form, value: string) =>
-    setForm((previous) => ({ ...previous, [key]: value }));
-  const navigate = (next: typeof mode) => {
-    setError(null);
-    setMode(next);
-  };
+  const update = (key: keyof typeof form, value: string) => setForm((previous) => ({ ...previous, [key]: value }));
+  const navigate = (next: typeof mode) => { setError(null); setMode(next); };
   const submit = async () => {
     if (saving.current) return;
     setError(null);
-    if (!authToken) {
-      setError("Tu sesión no está disponible.");
-      return;
-    }
+    if (!authToken) { setError("Tu sesión no está disponible."); return; }
     if (mode === "edit") {
-      if (!form.fullName.trim()) {
-        setError("Escribe el nombre del lead.");
-        return;
-      }
-      if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-        setError("Escribe un correo válido.");
-        return;
-      }
-      if (
-        form.estimatedBudget &&
-        (!Number.isFinite(Number(form.estimatedBudget)) ||
-          Number(form.estimatedBudget) < 0)
-      ) {
-        setError("Escribe un presupuesto válido.");
-        return;
-      }
-      for (const key of [
-        "statusUntil",
-        "nextActionAt",
-        "nextFollowUpAt",
-      ] as const) {
-        if (form[key] && Number.isNaN(Date.parse(form[key]))) {
-          setError("Revisa las fechas ingresadas.");
-          return;
-        }
-      }
+      if (!form.fullName.trim()) { setError("Escribe el nombre del lead."); return; }
+      const optionalError = getLeadCreateOptionalError(form);
+      if (optionalError) { setError(optionalError); return; }
     }
-    if (
-      (mode === "status" || form.status !== initial.status) &&
-      !isLeadTrackingStatus(form.status)
-    ) {
-      setError("Selecciona uno de los estatus disponibles.");
-      return;
+    if ((mode === "status" || form.status !== initial.status) && !isLeadTrackingStatus(form.status)) {
+      setError("Selecciona uno de los estatus disponibles."); return;
     }
     saving.current = true;
     setBusy(true);
     try {
-      if (mode === "delete")
-        await deleteLeads(
-          [{ name: lead.name, leadId: lead.id, notionId: lead.leadNotionId }],
-          authToken,
-        );
-      else if (mode === "status") {
-        const status = form.status;
-        if (!isLeadTrackingStatus(status)) return;
-        await setBackendLeadV2Status(
-          lead.id,
-          { newStatus: status },
-          authToken,
-        );
+      if (mode === "delete") {
+        await deleteLeads([{ name: lead.name, leadId: lead.id, notionId: lead.leadNotionId }], authToken);
+      } else if (mode === "status") {
+        if (!isLeadTrackingStatus(form.status)) return;
+        await setBackendLeadV2Status(lead.id, { newStatus: form.status }, authToken);
       } else {
         const payload: UpdateBackendLeadV2Payload = {};
         for (const key of [
-          "fullName",
-          "phone",
-          "email",
-          "origin",
-          "operation",
-          "status",
-          "statusReason",
-          "nextAction",
-          "statusUntil",
-          "nextActionAt",
-          "nextFollowUpAt",
+          "fullName", "phone", "email", "origin", "agent", "operation", "minimumBudget", "maxinumBudget",
+          "firstContact", "birthDate", "startDate", "prototipe", "interestDevelopment", "nationality",
+          "interestZone", "age", "budget", "typePayment",
         ] as const) {
-          if (form[key] !== initial[key]) {
-            if (key === "status") {
-              if (isLeadTrackingStatus(form.status)) payload.status = form.status;
-            } else {
-              payload[key] = form[key].trim();
-            }
-          }
+          if (form[key] !== initial[key]) payload[key] = form[key].trim();
         }
-        if (form.estimatedBudget !== initial.estimatedBudget)
-          payload.estimatedBudget = form.estimatedBudget.trim()
-            ? Number(form.estimatedBudget)
-            : null;
-        if (form.lastContactDate !== initial.lastContactDate)
-          payload.lastContactDate = form.lastContactDate || null;
-        if (Object.keys(payload).length)
-          await updateBackendLeadV2Record(lead.id, payload, authToken);
+        if (form.status !== initial.status && isLeadTrackingStatus(form.status)) payload.status = form.status;
+        if (form.lastContactDate !== initial.lastContactDate) payload.lastContactDate = form.lastContactDate || null;
+        if (form.propertyOfInterestId !== initial.propertyOfInterestId && form.propertyOfInterestId) {
+          payload.property = await getLeadCreateProperty(form.propertyOfInterestId, authToken);
+        }
+        if (Object.keys(payload).length) await updateBackendLeadV2Record(lead.id, payload, authToken);
       }
       await onChanged();
       onClose();
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "No se pudieron guardar los cambios. Intenta nuevamente.",
-      );
-    } finally {
-      saving.current = false;
-      setBusy(false);
-    }
+      const message = cause && typeof cause === "object" && "message" in cause ? cause.message : undefined;
+      setError(typeof message === "string" && message.trim() ? message : "No se pudieron guardar los cambios. Intenta nuevamente.");
+    } finally { saving.current = false; setBusy(false); }
   };
-  const action = (
-    label: string,
-    onPress: () => void,
-    danger = false,
-    disabled = false,
-  ) => (
-    <Pressable
-      accessibilityRole="button"
-      disabled={busy || disabled}
-      onPress={onPress}
-      style={[
-        styles.button,
-        danger && styles.danger,
-        (busy || disabled) && styles.disabled,
-      ]}
-    >
+  const action = (label: string, onPress: () => void, danger = false, disabled = false) => (
+    <Pressable accessibilityRole="button" disabled={busy || disabled} onPress={onPress}
+      style={[styles.button, danger && styles.danger, (busy || disabled) && styles.disabled]}>
       <Text style={styles.buttonText}>{label}</Text>
     </Pressable>
   );
-  const statusPicker = (
-    <LeadOptionField
-      label="Estatus"
-      options={statuses.map((value) => ({ label: value, value }))}
-      selectedValue={form.status}
-      onSelect={(value) => update("status", value)}
-    />
-  );
-
+  const statusPicker = <LeadOptionField label="Estatus"
+    options={LEAD_TRACKING_STATUSES.map((value) => ({ label: value, value }))}
+    selectedValue={form.status} onSelect={(value) => update("status", value)} />;
+  if (mode === "edit") {
+    return (
+      <LeadFormModal
+        visible
+        title="Editar lead"
+        subtitle={lead.name}
+        submitLabel="Guardar cambios"
+        form={form}
+        isFormValid={Boolean(form.fullName.trim())}
+        isSubmitting={busy}
+        error={error}
+        onClose={onClose}
+        onBack={() => navigate("menu")}
+        onSubmit={() => { void submit(); }}
+        onUpdateField={update}
+        allowClearProperty={false}
+        propertyName={form.propertyOfInterestId === initial.propertyOfInterestId ? lead.property?.name : undefined}
+        allowClearLastContact
+        optionalFields={<>
+          <LeadFormField label="Nombre del asesor" placeholder="Nombre del asesor"
+            value={form.agent} editable={!busy} onChangeText={(value) => update("agent", value)} />
+          <LeadFormField label="Presupuesto registrado" placeholder="Presupuesto registrado"
+            value={form.budget} editable={!busy} onChangeText={(value) => update("budget", value)} />
+          <LeadFormField label="Forma de pago" placeholder="Forma de pago"
+            value={form.typePayment} editable={!busy} onChangeText={(value) => update("typePayment", value)} />
+        </>}
+      />
+    );
+  }
   return (
-    <AppModal
-      visible
-      onClose={onClose}
-      closeDisabled={busy}
-      position="bottom"
-      animationType="slide"
-      size={mode === "edit" ? "large" : "medium"}
-      scrollable
-      keyboardAvoiding
-      showCloseButton
-      title={
-        mode === "menu"
-          ? "Opciones del lead"
-          : mode === "delete"
-            ? "Eliminar lead"
-            : mode === "status"
-              ? "Cambiar status"
-              : "Editar lead"
-      }
-      subtitle={lead.name}
-      onBack={
-        mode !== "menu" && !busy
-          ? () => navigate("menu")
-          : undefined
-      }
-      footer={
-        mode !== "menu" ? (
-          <View style={styles.actions}>
-            {error ? (
-              <Text accessibilityRole="alert" style={styles.error}>
-                {error}
-              </Text>
-            ) : null}
-            {action(
-              busy
-                ? "Guardando..."
-                : mode === "delete"
-                  ? "Sí, eliminar lead"
-                  : "Guardar cambios",
-              () => {
-                void submit();
-              },
-              mode === "delete",
-              mode === "status" && !isLeadTrackingStatus(form.status),
-            )}
-            {action("Cancelar", onClose)}
-          </View>
-        ) : undefined
-      }
-    >
+    <AppModal visible onClose={onClose} closeDisabled={busy} position="bottom" animationType="slide"
+      size="medium" scrollable keyboardAvoiding showCloseButton
+      title={mode === "menu" ? "Opciones del lead" : mode === "delete" ? "Eliminar lead" : "Cambiar status"}
+      subtitle={lead.name} onBack={mode !== "menu" && !busy ? () => navigate("menu") : undefined}
+      footer={mode !== "menu" ? <View style={styles.actions}>
+        {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+        {action(busy ? "Guardando..." : mode === "delete" ? "Sí, eliminar lead" : "Guardar cambios",
+          () => { void submit(); }, mode === "delete", mode === "status" && !isLeadTrackingStatus(form.status))}
+        {action("Cancelar", onClose)}
+      </View> : undefined}>
       <View pointerEvents={busy ? "none" : "auto"} style={styles.actions}>
-        {mode === "menu" ? (
-          <>
-            {action("Eliminar lead", () => navigate("delete"), true)}
-            {action("Editar lead", () => navigate("edit"))}
-            {action("Cambiar status", () => navigate("status"))}
-          </>
-        ) : mode === "delete" ? (
-          <Text>
-            ¿Quieres eliminar a {lead.name}? Esta acción no se puede deshacer.
-          </Text>
-        ) : mode === "status" ? (
-          statusPicker
-        ) : (
-          <>
-            <LeadFormField
-              label="Nombre completo"
-              placeholder="Nombre del lead"
-              value={form.fullName}
-              onChangeText={(value) => update("fullName", value)}
-            />
-            <LeadFormField
-              label="Teléfono"
-              placeholder="Teléfono"
-              keyboardType="phone-pad"
-              value={form.phone}
-              onChangeText={(value) => update("phone", value)}
-            />
-            <LeadFormField
-              label="Correo"
-              placeholder="correo@ejemplo.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={form.email}
-              onChangeText={(value) => update("email", value)}
-            />
-            <LeadFormField
-              label="Presupuesto estimado"
-              placeholder="Ej. 250000"
-              keyboardType="numeric"
-              value={form.estimatedBudget}
-              onChangeText={(value) => update("estimatedBudget", value)}
-            />
-            <LeadLastContactDateField
-              value={form.lastContactDate}
-              onChange={(value) => update("lastContactDate", value)}
-            />
-            {form.lastContactDate
-              ? action("Quitar fecha de último contacto", () =>
-                  update("lastContactDate", ""),
-                )
-              : null}
-            <LeadOptionField
-              label="Origen"
-              options={[...new Set([...LEAD_ORIGINS, form.origin])]
-                .filter(Boolean)
-                .map((value) => ({ label: value, value }))}
-              selectedValue={form.origin}
-              onSelect={(value) => update("origin", value)}
-            />
-            <LeadOptionField
-              label="Operación"
-              options={[...new Set(["renta", "venta", form.operation])]
-                .filter(Boolean)
-                .map((value) => ({ label: value, value }))}
-              selectedValue={form.operation}
-              onSelect={(value) => update("operation", value)}
-            />
-            {statusPicker}
-            <LeadFormField
-              label="Motivo del estatus"
-              placeholder="Motivo"
-              value={form.statusReason}
-              onChangeText={(value) => update("statusReason", value)}
-            />
-            <LeadFormField
-              label="Próxima acción"
-              placeholder="Acción a realizar"
-              value={form.nextAction}
-              onChangeText={(value) => update("nextAction", value)}
-            />
-            {(
-              [
-                ["statusUntil", "Vigencia del estatus"],
-                ["nextActionAt", "Fecha de próxima acción"],
-                ["nextFollowUpAt", "Fecha de próximo seguimiento"],
-              ] as const
-            ).map(([key, label]) => (
-              <LeadDateTimeField
-                key={key}
-                label={label}
-                value={form[key]}
-                onChange={(value) => update(key, value)}
-              />
-            ))}
-          </>
-        )}
+        {mode === "menu" ? <>
+          {action("Eliminar lead", () => navigate("delete"), true)}
+          {action("Editar lead", () => navigate("edit"))}
+          {action("Cambiar status", () => navigate("status"))}
+        </> : mode === "delete" ? <Text>¿Quieres eliminar a {lead.name}? Esta acción no se puede deshacer.</Text>
+          : statusPicker}
       </View>
     </AppModal>
   );
 }
 
-function LeadDateTimeField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const [picker, setPicker] = useState<"date" | "time" | null>(null);
-  const date =
-    value && !Number.isNaN(Date.parse(value)) ? new Date(value) : new Date();
-  return (
-    <View style={styles.actions}>
-      <Text>{label}</Text>
-      <Text>
-        {value ? date.toLocaleString("es-MX") : "Sin fecha registrada"}
-      </Text>
-      <View style={{ flexDirection: "row", gap: 12 }}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setPicker("date")}
-          style={styles.button}
-        >
-          <Text style={styles.buttonText}>Elegir fecha</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setPicker("time")}
-          style={styles.button}
-        >
-          <Text style={styles.buttonText}>Elegir hora</Text>
-        </Pressable>
-      </View>
-      {value ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            setPicker(null);
-            onChange("");
-          }}
-          style={styles.button}
-        >
-          <Text style={styles.buttonText}>Quitar fecha</Text>
-        </Pressable>
-      ) : null}
-      {picker ? (
-        <>
-          <DateTimePicker
-            value={date}
-            mode={picker}
-            display={Platform.OS === "ios" ? "spinner" : "default"}
-            onChange={(event, selected) => {
-              if (Platform.OS !== "ios" || event.type === "dismissed")
-                setPicker(null);
-              if (event.type !== "dismissed" && selected)
-                onChange(selected.toISOString());
-            }}
-          />
-          {Platform.OS === "ios" ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setPicker(null)}
-              style={styles.button}
-            >
-              <Text style={styles.buttonText}>Listo</Text>
-            </Pressable>
-          ) : null}
-        </>
-      ) : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   actions: { gap: 12 },
-  button: {
-    backgroundColor: "#0f362b",
-    borderRadius: 12,
-    padding: 14,
-    alignItems: "center",
-    minHeight: 44,
-  },
+  button: { backgroundColor: "#0f362b", borderRadius: 12, padding: 14, alignItems: "center", minHeight: 44 },
   buttonText: { color: "white", fontWeight: "600" },
   danger: { backgroundColor: "#ba544a" },
   disabled: { opacity: 0.5 },

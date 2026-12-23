@@ -14,7 +14,7 @@ import type {
 } from "@/lib/api";
 import type { AppointmentPreviewItem } from "@/modules/users/main/types";
 import type { DatePropertyCard } from "@/modules/users/properties/types/property";
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
+import type { AppointmentLeadOption } from "@/modules/users/leads/types/leads.model";
 import {
   getAppointmentEndDateTime,
   getPropertyDisplayName,
@@ -36,9 +36,9 @@ type UpdateDateModalProps = {
   isLoadingCalendars: boolean;
   form: UpdateGoogleCalendarDatePayload;
   enabledCalendars: SelectedGoogleCalendar[];
-  appointmentLeadOptions: PropertyLead[];
+  appointmentLeadOptions: AppointmentLeadOption[];
   appointmentPropertyOptions: DatePropertyCard[];
-  selectedLead?: PropertyLead;
+  selectedLead?: AppointmentLeadOption;
   leadMode: "existing" | "provisional";
   newLead: { fullName: string; phone: string; email: string };
   onLeadModeChange: (mode: "existing" | "provisional") => void;
@@ -65,7 +65,7 @@ type UpdateDateModalProps = {
   onSelectionScreenChange: (
     screen: "lead" | "property" | "duplicate" | null,
   ) => void;
-  onSelectLead: (lead: PropertyLead) => void;
+  onSelectLead: (lead: AppointmentLeadOption) => void;
   onSelectProperty: (property: DatePropertyCard) => void;
   onClearLead: () => void;
   onClearProperty: () => void;

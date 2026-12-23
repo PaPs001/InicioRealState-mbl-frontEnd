@@ -1,12 +1,12 @@
 import { textSize } from '@/theme/typography'
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { icons } from "@/assets";
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
+import type { LeadCard as LeadCardModel } from "@/modules/users/leads/types/leads.model";
 import {
   getLeadOrigin,
   getLeadOriginColors,
 } from "../../constants/lead-origins";
-import { getLastContactLabel } from "../../utils/leads-principal-utils";
+import { getLeadCreatedLabel } from "../../utils/leads-principal-utils";
 import {
   openPhoneCall,
   openWhatsApp,
@@ -18,23 +18,18 @@ import { EllipsisVertical } from "lucide-react-native";
 
 export const LeadCard = ({
   lead,
-  propertyName,
   onOpen,
   onOptions,
 }: {
-  lead: PropertyLead;
-  propertyName: string;
+  lead: LeadCardModel;
   onOpen: () => void;
   onOptions: () => void;
 }) => {
   const classification = leadTrackingStatusCards.find((card) =>
     isLeadStatus(lead.status, card.title),
   );
-  const originColors = getLeadOriginColors(lead.source);
+  const originColors = getLeadOriginColors(lead.origin);
   const hasPhone = Boolean(lead.phone?.replace(/\D/g, ""));
-  const budget =
-    lead.notes?.match(/(?:^|\n)Presupuesto:\s*([^\n]+)/)?.[1] ||
-    "Sin registrar";
   return (
     <Pressable style={styles.leadCard} onPress={onOpen}>
       <View style={styles.firstSectionCard}>
@@ -58,7 +53,7 @@ export const LeadCard = ({
                 adjustsFontSizeToFit
                 style={styles.timeLeadText}
               >
-                {getLastContactLabel(lead)}
+                {getLeadCreatedLabel(lead)}
               </Text>
             </View>
           </View>
@@ -80,7 +75,7 @@ export const LeadCard = ({
                 },
               ]}
             >
-              {getLeadOrigin(lead.source) || lead.source || "Sin origen"}
+              {getLeadOrigin(lead.origin) || lead.origin || "Sin origen"}
             </Text>
           </View>
           <Pressable
@@ -108,7 +103,7 @@ export const LeadCard = ({
           <View style={styles.budgetContainer}>
             <Text style={styles.upTextLeadCard}>Interés</Text>
             <Text style={styles.downTextLeadCard} numberOfLines={1}>
-              {propertyName}
+              Consultar ficha
             </Text>
           </View>
         </View>
@@ -121,7 +116,7 @@ export const LeadCard = ({
           <View style={styles.budgetContainer}>
             <Text style={styles.upTextLeadCard}>Presupuesto</Text>
             <Text style={styles.downTextLeadCard} numberOfLines={1}>
-              {budget}
+              Consultar ficha
             </Text>
           </View>
         </View>

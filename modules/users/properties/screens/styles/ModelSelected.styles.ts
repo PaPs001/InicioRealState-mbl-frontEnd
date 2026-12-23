@@ -1,4 +1,4 @@
-import { fontScale as appFontScale, textSize } from '@/theme/typography'
+import { platformLineHeight, textSize } from '@/theme/typography'
 import { generalColors, textColor } from "@/theme";
 import { StyleSheet } from "react-native";
 
@@ -17,7 +17,6 @@ export const styles = StyleSheet.create({
     gap: 10,
   },
   headerContainer: {
-    paddingLeft: 15,
   },
   headerTitleContainer: {
     flexDirection: "row",
@@ -48,6 +47,7 @@ export const styles = StyleSheet.create({
   imagesRoulleteContainer: {
     gap: 10,
     flexDirection: "row",
+    paddingHorizontal: 15,
   },
   principalImage: {
     width: "100%",
@@ -81,7 +81,6 @@ export const styles = StyleSheet.create({
     gap: 5,
     flex: 1,
     minWidth: 0,
-    paddingHorizontal: 4,
   },
   contentDivider: {
     borderRightWidth: 1,
@@ -109,14 +108,15 @@ export const styles = StyleSheet.create({
     gap: 8
   },
   rendersContainer: {
-    width: '100%',
+    flexGrow: 1,
     flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: 'flex-start',
+    alignItems: 'stretch',
     gap: 8,
   },
   renderBlock: {
-    flex: 1,
+    flexGrow: 0,
+    flexShrink: 0,
     gap: 5,
     borderRadius: 15,
     borderWidth: .5,
@@ -125,7 +125,7 @@ export const styles = StyleSheet.create({
   },
   renderImage: {
     width: '100%',
-    aspectRatio: 1,
+    aspectRatio: 2,
     borderBottomLeftRadius: 12,
     borderBottomRightRadius: 12,
   },
@@ -178,8 +178,8 @@ export const styles = StyleSheet.create({
   //&&&&/// textos
 
   titleText: {
-    fontSize: appFontScale[26],
-    width: "65%",
+    fontSize: 30,
+    lineHeight: platformLineHeight(35),
     flexShrink: 1,
     minWidth: 0,
   },
@@ -190,38 +190,61 @@ export const styles = StyleSheet.create({
     flexBasis: "auto",
   },
   typeText: {
-    fontSize: textSize.captionSmall,
+    fontSize: textSize.label,
+    fontWeight: 'bold',
   },
   ubicationText: {
-    fontSize: textSize.caption,
+    fontSize: textSize.bodySmall,
     flexGrow: 1,
   },
   titleImageText: {
-    fontSize: textSize.caption,
+    fontSize: textSize.body - 2,
+    lineHeight: platformLineHeight(18),
     textAlign: "center",
   },
   contentText: {
-    fontSize: textSize.captionSmall,
+    fontSize: textSize.caption,
     textAlign: "center",
   },
   contentNumberText: {
-    fontSize: textSize.subtitle,
-    fontWeight: "600",
+    fontSize: textSize.titleSmall,
     textAlign: "center",
   },
   sectionTitle: {
-    fontSize: textSize.subtitleLarge,
+    fontSize: textSize.titleSmall,
     color: generalColors.development,
   },
+  descriptionTitle: {
+    fontSize: textSize.bodyLarge,
+    color: generalColors.development,
+  },
+  descriptionText: {
+    fontSize: textSize.body - 1,
+    lineHeight: platformLineHeight(17),
+    color: "#595a59",
+    flexShrink: 1,
+  },
+  descriptionAction: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  descriptionActionText: {
+    fontSize: textSize.body,
+    fontWeight: '600',
+    color: generalColors.development,
+    textDecorationLine: 'underline',
+  },
   amenitieObjectText: {
-    fontSize: textSize.bodySmall,
+    fontSize: textSize.captionSmall + 3,
     flexShrink: 1,
   },
   renderTitle: {
-    fontSize: textSize.label
+    fontSize: textSize.body,
+    lineHeight: platformLineHeight(18),
   },
   renderText: {
-    fontSize: textSize.tiny,
+    fontSize: textSize.caption,
     color: textColor.softText
   },
   availabilityTextButton: {

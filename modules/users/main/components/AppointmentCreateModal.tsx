@@ -18,7 +18,7 @@ import type {
   SelectedGoogleCalendar,
 } from "@/lib/api";
 import type { DatePropertyCard } from "@/modules/users/properties/types/property";
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
+import type { AppointmentLeadOption } from "@/modules/users/leads/types/leads.model";
 
 import { FilterChip } from "@/components/FilterChip";
 import type { LeadTrackingStatus } from "@/modules/users/leads/constants/lead-tracking-statuses";
@@ -47,7 +47,7 @@ type AppointmentCreateModalProps = {
   currentUserName?: string;
   onAdvisorModeChange: (mode: "self" | "external") => void;
   appointmentLeadMode: "existing" | "provisional";
-  appointmentLeadOptions: PropertyLead[];
+  appointmentLeadOptions: AppointmentLeadOption[];
   appointmentPropertyOptions: DatePropertyCard[];
   duplicateCheck: DuplicateCheckResult | null;
   enabledSelectedCalendars: SelectedGoogleCalendar[];
@@ -63,7 +63,7 @@ type AppointmentCreateModalProps = {
   onUseDuplicateLead: (candidate: DuplicateLeadCandidate) => void;
   onLeadModeChange: (mode: "existing" | "provisional") => void;
   onSelectCalendar: (calendar: SelectedGoogleCalendar) => void;
-  onSelectLead: (lead: PropertyLead) => void;
+  onSelectLead: (lead: AppointmentLeadOption) => void;
   onSelectProperty: (property: DatePropertyCard) => void;
   onSelectionScreenChange: (
     screen: "lead" | "property" | "duplicate" | null,
@@ -82,7 +82,7 @@ type AppointmentCreateModalProps = {
     email: string;
     status: LeadTrackingStatus;
   };
-  selectedAppointmentLead?: PropertyLead;
+  selectedAppointmentLead?: AppointmentLeadOption;
   selectedAppointmentProperty?: DatePropertyCard;
   selectionScreen: "lead" | "property" | "duplicate" | null;
   testAppointmentForm: CreateGoogleCalendarDatePayload;

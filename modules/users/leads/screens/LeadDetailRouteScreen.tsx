@@ -27,7 +27,6 @@ export default function LeadDetailRouteScreen() {
           lead={lead}
           mode={routes.mode}
           canManageLead
-          onApplyNextAction={flow.applyNextAction}
           onBack={goBack}
           onViewFollowUps={() => router.push({
             pathname: routes.followups,

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { getSelectedLeadInformation } from "@/lib/api/endpoints/leads";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
 
 import {
@@ -13,7 +14,8 @@ import {
   type DuplicateLeadCandidate,
   type SelectedGoogleCalendar,
 } from "@/lib/api";
-import type { LeadSearchIntent, PropertyLead } from "@/modules/users/leads/types/lead";
+import type { LeadSearchIntent } from "@/modules/users/leads/types/lead";
+import type { AppointmentLeadOption } from "@/modules/users/leads/types/leads.model";
 import type { DatePropertyCard } from "@/modules/users/properties/types/property";
 import type { AppCapabilities } from "@/modules/settings";
 import { useCalendarData } from "@/modules/users/date/context/CalendarDataContext";
@@ -29,7 +31,7 @@ import {
 
 type Params = {
   capabilities?: AppCapabilities;
-  initialLead?: PropertyLead;
+  initialLead?: AppointmentLeadOption;
   initialProperty?: DatePropertyCard;
   lockAppointmentType?: boolean;
   onClose: () => void;
@@ -53,6 +55,11 @@ export function useAppointmentCreateFlow({
     : undefined;
   const lockedPropertyId = lockAppointmentType ? getPropertyId(initialProperty) : undefined;
   const { authToken, currentUser } = useSessionDomain();
+  const leadSelectionVersion = useRef(0);
+  useEffect(() => {
+    leadSelectionVersion.current += 1;
+    return () => { leadSelectionVersion.current += 1; };
+  }, [visible, authToken]);
   const { addAppointment } = useCalendarData();
   const [isCreatingAppointment, setIsCreatingAppointment] = useState(false);
   const [advisorMode, setAdvisorMode] = useState<"self" | "external">("self");
@@ -99,7 +106,7 @@ export function useAppointmentCreateFlow({
     setDuplicateCheck(null);
     setPendingDuplicatePayload(null);
     const initialPropertyId =
-      getPropertyId(initialProperty) || initialLead?.propertyId || null;
+      getPropertyId(initialProperty) || initialLead?.property?.id || null;
     setForm((current) => ({
       ...createInitialForm(currentUser?.id),
       appointmentType:
@@ -108,7 +115,6 @@ export function useAppointmentCreateFlow({
       leadId: initialLead?.id || null,
       propertyId: initialPropertyId,
       advisorId:
-        initialLead?.advisorId ||
         initialLead?.agentId ||
         currentUser?.id ||
         null,
@@ -120,7 +126,7 @@ export function useAppointmentCreateFlow({
   }, [
     visible,
     initialLead?.id,
-    initialLead?.propertyId,
+    initialLead?.property?.id,
     initialProperty,
     lockedType,
     currentUser?.id,
@@ -141,16 +147,23 @@ export function useAppointmentCreateFlow({
     }));
   }, []);
   const selectLead = useCallback(
-    (lead: PropertyLead) => {
-      setForm((current) => ({
-        ...current,
-        leadId: lead.id,
-        propertyId: lockAppointmentType ? lockedPropertyId ?? null : lead.propertyId || current.propertyId,
-        advisorId: lead.advisorId || lead.agentId || currentUser?.id || null,
-      }));
-      calendar.setAppointmentSelectionScreen(null);
+    async (lead: AppointmentLeadOption) => {
+      if (!authToken) return;
+      const version = ++leadSelectionVersion.current;
+      try {
+        const selected = await getSelectedLeadInformation(authToken, lead.id);
+        if (version !== leadSelectionVersion.current) return;
+        setForm((current) => ({
+          ...current, leadId: selected.id,
+          propertyId: lockAppointmentType ? lockedPropertyId ?? null : selected.property?.id || current.propertyId,
+          advisorId: selected.agentId || currentUser?.id || current.advisorId || null,
+        }));
+        calendar.setAppointmentSelectionScreen(null);
+      } catch {
+        if (version === leadSelectionVersion.current) Alert.alert("No se pudo seleccionar el lead", "Intenta nuevamente.");
+      }
     },
-    [calendar.setAppointmentSelectionScreen, currentUser?.id, lockAppointmentType, lockedPropertyId],
+    [authToken, currentUser?.id, calendar.setAppointmentSelectionScreen, lockAppointmentType, lockedPropertyId],
   );
   const selectProperty = useCallback(
     (property: DatePropertyCard) => {
@@ -511,11 +524,11 @@ function getPropertyId(property?: DatePropertyCard) {
 }
 
 function getInitialAppointmentType(
-  initialLead?: PropertyLead,
+  initialLead?: AppointmentLeadOption,
   initialProperty?: DatePropertyCard,
 ) {
-  if (initialLead?.searchIntent === "rent") return "renta";
-  if (initialLead?.searchIntent === "sale") return "venta";
+  if (initialLead?.operation === "rent") return "renta";
+  if (initialLead?.operation === "sale") return "venta";
   if (
     initialProperty?.listingType === "rent"
   )

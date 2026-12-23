@@ -1,8 +1,6 @@
 import type {
   LeadFollowUp,
   LeadSearchIntent,
-  LeadV2StatusSource,
-  PropertyLead,
 } from "@/modules/users/leads/types/lead";
 import { File } from "expo-file-system";
 import { Platform } from "react-native";
@@ -21,67 +19,13 @@ import type {
   UsersInformationResponse,
 } from "@/modules/users/leads/types/leads.response";
 import { mapMetrics } from "@/modules/users/leads/mappers/metrics.mapper";
-import { cacheLeadRecords } from "@/modules/users/leads/services/lead-record-cache";
+import { selectedLeadCache } from "@/modules/users/leads/services/lead-record-cache";
+import { mapLeadCard, mapSelectedLead } from "@/modules/users/leads/mappers/leads.mapper";
+import type { LeadCard, SelectedLead } from "@/modules/users/leads/types/leads.model";
+import type { GeneralLeadsResponse } from "@/modules/users/leads/types/leads.response";
 import { leadTrackingCache } from "@/modules/users/leads/services/lead-tracking-cache";
-
-type BackendLead = {
-  _id?: string;
-  id?: string | null;
-  sourceId?: string | null;
-  leadNotionId?: string | null;
-  clientName?: string | null;
-  fullName?: string | null;
-  client?: string | null;
-  name?: string | null;
-  status?: string | null;
-  systemStatus?: string | null;
-  statusSource?: LeadV2StatusSource | null;
-  statusReason?: string | null;
-  statusUntil?: string | Date | null;
-  nextAction?: string | null;
-  nextActionAt?: string | Date | null;
-  nextFollowUpAt?: string | Date | null;
-  phone?: string | null;
-  dateFirstContact?: string | Date | null;
-  firstContactDate?: string | null;
-  lastFollowUpAt?: string | null;
-  InterestDevelopment?: string | null;
-  prototipe?: string | null;
-  appointmentScheduled?: string | null;
-  lastContactDate?: string | Date | null;
-  campaign?: string | null;
-  adsCampain?: string | null;
-  typeOfOperation?: "FOR RENT" | "FOR SALE" | string | null;
-  operation?: LeadSearchIntent;
-  leadOrigin?: string | null;
-  origin?: string | null;
-  propertyOfInterestId?: string | null;
-  estimatedBudget?: number | string | null;
-  acquiredPropertyId?: string | null;
-  email?: string | null;
-  advisor?:
-    | string
-    | {
-        _id?: string | null;
-        id?: string | null;
-        name?: string | null;
-        fullName?: string | null;
-      }
-    | null;
-  advisorId?: string | null;
-  assignedAgentName?: string | null;
-  agent?: string | null;
-  agentId?: string | null;
-  agentName?: string | null;
-  source?: string | null;
-  maximumBudget?: string | number | null;
-  maximunBudget?: string | number | null;
-  maxinumBudget?: string | number | null;
-  minimumBudget?: string | number | null;
-  followUps?: BackendFollowUp[] | null;
-  createdAt?: string | Date | null;
-  updatedAt?: string | Date | null;
-};
+import type { CreateBackendLeadV2Payload } from "@/modules/users/leads/types/lead-create";
+export type { CreateBackendLeadV2Payload } from "@/modules/users/leads/types/lead-create";
 
 type BackendFollowUp = {
   _id?: string;
@@ -132,61 +76,21 @@ type BackendLeadV2Following = {
   updatedAt?: string | Date | null;
 };
 
-//// este sera el nuevo type a usar 
-export type CreateBackendLeadPayload = {
-  fullName: string;
-  status: LeadTrackingStatus;
-  origin: string;
-  phone?: string;
-  email?: string;
-  maxinumBudget?: string
-  dateContract?: Date;
-  Operation: string;
-}
-
-export type CreateBackendLeadV2Payload = {
-  confirmDuplicate?: boolean;
-  fullName?: string;
-  phone?: string;
-  email?: string;
-  status?: LeadTrackingStatus;
-  propertyOfInterestId?: string;
-  lastContactDate?: string;
-  estimatedBudget?: number;
-  origin?: string;
-  operation?: string;
-  statusSource?: "advisor" | "coordinator" | "system" | "notion" | "manychat";
-  nationality?: string;
+export type UpdateBackendLeadV2Payload = Partial<Omit<CreateBackendLeadV2Payload, "confirmDuplicate" | "lastContactDate" | "status">> & {
+  status?: string | null;
+  agent?: string;
+  devices?: { deviceId: string; publicKey: string }[];
+  lastContactDate?: string | null;
+  budget?: string;
+  typePayment?: string;
 };
-
-export type UpdateBackendLeadV2Payload = Partial<{
-  estimatedBudget: number | null;
-  lastContactDate: string | null;
-  fullName: string;
-  phone: string;
-  email: string;
-  propertyOfInterestId: string;
-  origin: string;
-  operation: string;
-  status: LeadTrackingStatus;
-  statusReason: string;
-  statusUntil: string;
-  nextAction: string;
-  nextActionAt: string;
-  nextFollowUpAt: string;
-}>;
 
 export type SetBackendLeadV2StatusPayload = {
   newStatus: LeadTrackingStatus;
 };
 
 export type SetBackendLeadV2StatusResponse = {
-  lead: PropertyLead;
-};
-
-export type SetBackendLeadV2NextActionPayload = {
-  nextAction: string;
-  nextActionAt: string;
+  lead: SelectedLead;
 };
 
 export type DeleteLeadInput = {
@@ -239,65 +143,14 @@ export type CreateBackendLeadV2FollowingPayload = {
   } | null;
 };
 
-const EMPTY_LEAD_NAME = "Lead sin nombre";
-
 function normalizeDate(value?: string | Date | null) {
   if (!value) return new Date().toISOString();
   return value instanceof Date ? value.toISOString() : value;
 }
 
-function normalizeTextValue(value?: string | number | null) {
-  if (value === null || value === undefined) return "";
-  return String(value).trim();
-}
-
-function isMeaningfulLeadName(value?: string | number | null) {
-  const normalizedValue = normalizeTextValue(value);
-  return Boolean(
-    normalizedValue &&
-    normalizedValue.toLowerCase() !== EMPTY_LEAD_NAME.toLowerCase(),
-  );
-}
-
-function getFirstMeaningfulValue(
-  ...values: Array<string | number | null | undefined>
-) {
-  return values.map(normalizeTextValue).find((value) => value.length > 0) || "";
-}
-
-function getBackendLeadName(lead: BackendLead) {
-  const explicitName = [
-    lead.fullName,
-    lead.clientName,
-    lead.name,
-    lead.client,
-  ].find(isMeaningfulLeadName);
-
-  if (explicitName) return normalizeTextValue(explicitName);
-
-  const email = normalizeTextValue(lead.email);
-  if (email) return email.split("@")[0] || email;
-
-  const phone = normalizeTextValue(lead.phone);
-  if (phone) return `Lead ${phone}`;
-
-  return EMPTY_LEAD_NAME;
-}
-
 function normalizeOptionalDate(value?: string | Date | null) {
   if (!value) return undefined;
   return value instanceof Date ? value.toISOString() : value;
-}
-
-function getBackendLeadSearchIntent(
-  lead: BackendLead,
-): PropertyLead["searchIntent"] {
-  const operation = getFirstMeaningfulValue(
-    lead.typeOfOperation,
-    lead.operation,
-  ).toLowerCase();
-  if (operation.includes("rent") || operation.includes("renta")) return "rent";
-  return "sale";
 }
 
 function mapBackendContactType(value?: string | null): LeadFollowUp["type"] {
@@ -306,105 +159,6 @@ function mapBackendContactType(value?: string | null): LeadFollowUp["type"] {
   if (value === "app") return "meeting";
   if (value === "page") return "visit";
   return "whatsapp";
-}
-
-function getBackendAdvisorId(lead: BackendLead) {
-  if (typeof lead.advisor === "string") return lead.advisor;
-  return (
-    lead.advisor?.id ||
-    lead.advisor?._id ||
-    lead.advisorId ||
-    lead.agentId ||
-    ""
-  );
-}
-
-function getBackendAdvisorName(lead: BackendLead) {
-  if (typeof lead.advisor === "object" && lead.advisor) {
-    return lead.advisor.name || lead.advisor.fullName || undefined;
-  }
-
-  return (
-    lead.assignedAgentName ||
-    lead.agentName ||
-    lead.agent ||
-    (typeof lead.advisor === "string" ? lead.advisor : undefined) ||
-    undefined
-  );
-}
-
-export function mapBackendLeadToPropertyLead(lead: BackendLead): PropertyLead {
-  const propertyId = lead.propertyOfInterestId || lead.acquiredPropertyId || "";
-  const firstContactDate = normalizeDate(
-    lead.firstContactDate || lead.dateFirstContact || lead.createdAt,
-  );
-  const advisorId = getBackendAdvisorId(lead);
-  const campaign = getFirstMeaningfulValue(lead.campaign, lead.adsCampain);
-  const budget = getFirstMeaningfulValue(
-    lead.estimatedBudget,
-    lead.maximumBudget,
-    lead.maximunBudget,
-    lead.maxinumBudget,
-    lead.minimumBudget,
-  );
-  const notes =
-    [
-      campaign ? `Campana: ${campaign}` : null,
-      budget ? `Presupuesto: ${budget}` : null,
-    ]
-      .filter(Boolean)
-      .join("\n") || undefined;
-
-  return {
-    id:
-      lead.id ||
-      lead.sourceId ||
-      lead.leadNotionId ||
-      lead._id ||
-      `lead-${Date.now()}`,
-    leadNotionId: lead.leadNotionId || undefined,
-    propertyId,
-    interestDevelopment: normalizeTextValue(lead.InterestDevelopment) || undefined,
-    prototype: normalizeTextValue(lead.prototipe) || undefined,
-    appointmentScheduled: normalizeTextValue(lead.appointmentScheduled) || undefined,
-    lastFollowUpAt: normalizeOptionalDate(lead.lastFollowUpAt),
-    agentId: advisorId,
-    advisorId,
-    assignedAgentName: getBackendAdvisorName(lead),
-    name: getBackendLeadName(lead),
-    phone: lead.phone || "",
-    estimatedBudget:
-      lead.estimatedBudget == null || lead.estimatedBudget === ""
-        ? undefined
-        : Number(lead.estimatedBudget),
-    operation: lead.operation,
-    email: lead.email || undefined,
-    status: resolveLeadTrackingStatus(lead.status) ?? UNCLASSIFIED_LEAD_STATUS,
-    statusSource: lead.statusSource || undefined,
-    statusReason: lead.statusReason || undefined,
-    statusUntil: normalizeOptionalDate(lead.statusUntil),
-    nextAction: normalizeTextValue(lead.nextAction) || undefined,
-    nextActionAt: normalizeOptionalDate(lead.nextActionAt),
-    nextFollowUpAt: normalizeOptionalDate(lead.nextFollowUpAt),
-    source:
-      getFirstMeaningfulValue(
-        lead.origin,
-        lead.leadOrigin,
-        lead.source,
-        campaign,
-      ) || "Backend",
-    contactType: "whatsapp",
-    searchIntent: getBackendLeadSearchIntent(lead),
-    notes,
-    createdDate: normalizeDate(lead.createdAt || firstContactDate),
-    firstContactDate,
-    lastContactDate: lead.lastContactDate
-      ? normalizeDate(lead.lastContactDate)
-      : lead.updatedAt
-        ? normalizeDate(lead.updatedAt)
-        : undefined,
-    followUps: (lead.followUps ?? []).map(mapBackendFollowUpToLeadFollowUp),
-  };
 }
 
 export function mapBackendFollowUpToLeadFollowUp(
@@ -444,7 +198,7 @@ export type LeadPageFilters = {
 
 export type LeadPage = {
   count?: LeadOriginCount[];
-  leads: PropertyLead[];
+  leads: LeadCard[];
   nextCursor: string | null;
   haveOtherPage: boolean;
   limit: number;
@@ -471,7 +225,7 @@ export async function getLeadPage(
   const query = params.toString();
   const response = await coreApi<{
     count?: LeadOriginCount[];
-    leads: BackendLead[];
+    leads: GeneralLeadsResponse[];
     nextCursor: string | null;
     haveOtherPage: boolean;
     limit: number;
@@ -487,8 +241,7 @@ export async function getLeadPage(
       "El servicio indicó otra página de leads sin devolver un cursor.",
     );
   }
-  const leads = response.leads.map(mapBackendLeadToPropertyLead);
-  cacheLeadRecords(leads, token);
+  const leads = response.leads.map(mapLeadCard);
   return {
     ...response,
     nextCursor: response.nextCursor || null,
@@ -499,47 +252,61 @@ export async function getLeadPage(
 export async function createBackendLeadV2Record(
   payload: CreateBackendLeadV2Payload,
   token?: string | null,
-): Promise<PropertyLead> {
+): Promise<SelectedLead> {
   if (payload.status !== undefined) getLeadTrackingStatus(payload.status);
 
-  const propertyOfInterestId =
-    payload.propertyOfInterestId?.trim() || undefined;
-  const lead = await coreApi<BackendLead>("/leads-v2", {
+  const lead = await coreApi<SelectedLeadResponse>("/leads-v2", {
     method: "POST",
     token: token ?? undefined,
     body: {
       ...payload,
-      propertyOfInterestId,
-      fullName: payload.fullName?.trim() || null,
+      fullName: payload.fullName.trim(),
       phone: payload.phone?.trim() || undefined,
       email: payload.email?.trim() || undefined,
-      origin: payload.origin?.trim() || "app",
-      statusSource: payload.statusSource || "advisor",
-      nationality: payload.nationality,
+      origin: payload.origin.trim(),
     },
   });
 
-  console.log(payload);
-
   leadTrackingCache.clear();
-  return mapBackendLeadToPropertyLead(lead);
+  selectedLeadCache.clear();
+  return mapSelectedLead(lead);
 }
 
 export async function updateBackendLeadV2Record(
   leadId: string,
   payload: UpdateBackendLeadV2Payload,
   token?: string | null,
-): Promise<PropertyLead> {
-  if (payload.status !== undefined) getLeadTrackingStatus(payload.status);
+): Promise<SelectedLead> {
+  if (!leadId.trim()) throw new Error("Selecciona un lead para actualizar.");
+  const body = Object.fromEntries(
+    Object.entries(payload).filter(([, value]) => value !== undefined).map(([field, value]) => [
+      field, typeof value === "string" ? value.trim() : value,
+    ]),
+  );
+  if (!Object.keys(body).length) throw new Error("No hay cambios para guardar.");
+  if (typeof body.email === "string") body.email = body.email.toLowerCase();
+  if (body.lastContactDate !== undefined && body.lastContactDate !== null) {
+    const date = new Date(String(body.lastContactDate));
+    if (!Number.isFinite(date.getTime())) throw new Error("Revisa la fecha de último contacto.");
+    body.lastContactDate = date.toISOString();
+  }
+  if (body.property !== undefined) {
+    const property = payload.property;
+    if (!property || [property.id, property.idNotion, property.name].some((value) => typeof value !== "string" || !value.trim())) {
+      throw new Error("La propiedad debe incluir id, idNotion y nombre.");
+    }
+    body.property = { id: property.id.trim(), idNotion: property.idNotion.trim(), name: property.name.trim() };
+  }
 
-  const lead = await coreApi<BackendLead>(`/leads-v2/${leadId}`, {
+  const lead = await coreApi<SelectedLeadResponse>(`/leads-v2/${encodeURIComponent(leadId)}`, {
     method: "PATCH",
     token: token ?? undefined,
-    body: payload,
+    body,
   });
 
   leadTrackingCache.clear();
-  return mapBackendLeadToPropertyLead(lead);
+  selectedLeadCache.clear();
+  return mapSelectedLead(lead);
 }
 
 export async function deleteLeads(
@@ -564,6 +331,7 @@ export async function deleteLeads(
     body: { leadIds },
   });
   leadTrackingCache.clear();
+  selectedLeadCache.clear();
   return result;
 }
 
@@ -576,7 +344,7 @@ export async function setBackendLeadV2Status(
     throw new Error("Selecciona uno de los estatus disponibles.");
   }
 
-  const lead = await coreApi<BackendLead>(
+  const lead = await coreApi<SelectedLeadResponse>(
     `/leads-v2/update/status/${encodeURIComponent(leadId)}`,
     {
       method: "POST",
@@ -586,25 +354,12 @@ export async function setBackendLeadV2Status(
   );
 
   leadTrackingCache.clear();
+  selectedLeadCache.clear();
   return {
-    lead: mapBackendLeadToPropertyLead(lead),
+    lead: mapSelectedLead(lead),
   };
 }
 
-export async function setBackendLeadV2NextAction(
-  leadId: string,
-  payload: SetBackendLeadV2NextActionPayload,
-  token?: string | null,
-): Promise<PropertyLead> {
-  const lead = await coreApi<BackendLead>(`/leads-v2/${leadId}/next-action`, {
-    method: "POST",
-    token: token ?? undefined,
-    body: payload,
-  });
-
-  leadTrackingCache.clear();
-  return mapBackendLeadToPropertyLead(lead);
-}
 export async function getBackendLeadV2Followings(
   leadId: string,
   token?: string | null,
@@ -728,12 +483,29 @@ export async function getSelectedLeadInformation(
   token: string,
   leadId: string,
   signal?: AbortSignal,
-): Promise<SelectedLeadResponse> {
-  return coreApi<SelectedLeadResponse>(`/leads-v2/${encodeURIComponent(leadId)}`, {
-    method: "GET",
-    token,
-    signal,
+  refresh = false,
+): Promise<SelectedLead> {
+  if (signal?.aborted) {
+    const error = new Error("La consulta del lead fue cancelada.");
+    error.name = "AbortError";
+    throw error;
+  }
+  selectedLeadCache.useSession(token);
+  if (refresh) selectedLeadCache.clear();
+  const lead = await selectedLeadCache.get(leadId, async () => {
+    const response = await coreApi<SelectedLeadResponse>(
+      `/leads-v2/${encodeURIComponent(leadId)}`, { method: "GET", token },
+    );
+    const record = mapSelectedLead(response);
+    if (record.id !== leadId) throw new Error("El servicio devolvió un lead diferente al solicitado.");
+    return record;
   });
+  if (signal?.aborted) {
+    const error = new Error("La consulta del lead fue cancelada.");
+    error.name = "AbortError";
+    throw error;
+  }
+  return lead;
 }
 
 function mapBackendLeadV2Following(

@@ -1,4 +1,4 @@
-import type { PropertyLead } from "@/modules/users/leads/types/lead";
+import type { LeadCard as LeadCardModel } from "@/modules/users/leads/types/leads.model";
 import { leadTrackingStatusCards } from "../constants/lead-tracking-layout";
 import {
   isLeadStatus,
@@ -7,11 +7,11 @@ import {
 } from "../constants/lead-tracking-statuses";
 import type { MetricData } from "../types/leads.model";
 
-export function isUnclassifiedTrackingLead(lead: PropertyLead) {
+export function isUnclassifiedTrackingLead(lead: LeadCardModel) {
   return resolveLeadTrackingStatus(lead.status) === null;
 }
 
-export function filterTrackingLeadsByCategory(leads: PropertyLead[], status: string) {
+export function filterTrackingLeadsByCategory(leads: LeadCardModel[], status: string) {
   return leads.filter((lead) =>
     status === UNCLASSIFIED_LEAD_STATUS
       ? isUnclassifiedTrackingLead(lead)
@@ -30,7 +30,7 @@ export function buildLeadTrackingGroups(metrics: MetricData | null) {
 }
 
 export function searchTrackingLeadsByName(
-  leads: PropertyLead[],
+  leads: LeadCardModel[],
   query: string,
 ) {
   const normalize = (value: string) =>

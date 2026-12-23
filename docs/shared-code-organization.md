@@ -15,7 +15,11 @@ El código específico de una funcionalidad vive en su módulo. `lib` conserva l
 | Usuario y roles compartidos | `lib/types/user.ts` |
 | Modelo de propiedades y datos del selector de citas | `modules/users/properties/types/property.ts` |
 | Normalización del catálogo de propiedades | `modules/users/properties/utils/property-catalog.ts` |
-| Modelo de leads y seguimientos | `modules/users/leads/types/lead.ts` |
+| Modelos de tarjeta, detalle y selección de leads para citas | `modules/users/leads/types/leads.model.ts` |
+| Respuestas del listado y detalle de leads | `modules/users/leads/types/leads.response.ts` |
+| Conversión de respuestas a tarjeta y detalle | `modules/users/leads/mappers/leads.mapper.ts` |
+| Payload de creación de leads | `modules/users/leads/types/lead-create.ts` |
+| Tipos compartidos de operación y compatibilidad de seguimientos | `modules/users/leads/types/lead.ts` |
 | Capitalización y limpieza de emojis | `lib/utils/text.ts` |
 
 El contexto del catálogo llama directamente a `getFiltersProperties`. Se retiró el estado `userProperties` que devolvía una lista vacía y no tenía consumidores en las pantallas. El endpoint real `lib/api/endpoints/properties.ts` se conserva.
@@ -23,3 +27,5 @@ El contexto del catálogo llama directamente a `getFiltersProperties`. Se retir�
 Se retiraron los barrels globales `lib/types.ts`, `lib/types/index.ts` y `lib/utils/index.ts`, junto con los tipos de campañas, comunicación, comisiones, referidos, ingresos y registros de propiedades que no tenían consumidores. Los helpers y tipos utilizados dentro de los archivos activos se conservaron.
 
 La revisión histórica de código legacy conserva los nombres y hallazgos anteriores a esta reorganización.
+
+El listado usa `LeadCard` y la ficha y edición usan `SelectedLead`. El resumen del backend no incluye presupuestos, propiedad ni fechas de contacto; esos datos se consultan al abrir el detalle. La caché de documentos completos está separada de la caché paginada del listado. Las entradas de seguimiento conservan `BackendLeadV2FollowingRecord` y su flujo existente.

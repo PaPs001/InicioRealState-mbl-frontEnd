@@ -177,7 +177,7 @@ export function AppModal({
             ) : null}
 
             {subtitle ? (
-              <Text style={styles.subtitle} numberOfLines={3}>
+              <Text adjustsFontSizeToFit style={styles.subtitle} numberOfLines={3}>
                 {subtitle}
               </Text>
             ) : null}
