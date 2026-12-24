@@ -522,6 +522,7 @@ export const PropertiesList = () => {
         }}
       />
       <ModalListTemplates
+        property={property}
         visible={templatePicker.visible}
         templates={templatePicker.templates}
         isLoading={templatePicker.isLoading}

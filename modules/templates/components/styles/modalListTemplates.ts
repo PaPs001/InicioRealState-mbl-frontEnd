@@ -2,7 +2,12 @@ import { StyleSheet } from "react-native";
 import { generalColors } from "@/theme";
 
 export const styles = StyleSheet.create({
-  list: { gap: 12 },
+  list: {
+    gap: 6
+  },
+  templateItem: {
+    
+  },
   state: { paddingVertical: 24, alignItems: "center", gap: 16 },
   message: {
     color: generalColors.textMuted,

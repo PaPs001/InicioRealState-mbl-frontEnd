@@ -1,3 +1,9 @@
+import type { User } from "@/lib/types/user";
+
+export type TemplateUser = Partial<Pick<User, "name" | "email" | "phone" | "country">> & {
+    profile?: string;
+};
+
 export type GeneratedTemplateImage = {
     filename: string;
     byteLength: number;
@@ -12,4 +18,6 @@ export type templateList = {
     endDate: string;
     parameters: string[];
     isDefault: boolean;
+    html: string;
+    css: string;
 }
